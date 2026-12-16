@@ -77,7 +77,10 @@ removes WP Cron copies. Returns the number removed.
 Action Scheduler is ready on `action_scheduler_init` (during `init`). Earlier:
 
 - `wp_schedule_event()` / `wp_schedule_single_event()` return `false`. The
-  plugin stores the event and schedules it on `action_scheduler_init`.
+  plugin stores the event and schedules it on `action_scheduler_init`. A
+  stored one-time event is skipped if a pending or running action with the
+  same hook and arguments already exists, because the caller could not see it
+  with `wp_next_scheduled()`.
 - `wp_unschedule_event()`, `wp_clear_scheduled_hook()` and
   `wp_unschedule_hook()` are handled by WordPress core for WP Cron, and the
   plugin repeats them for Action Scheduler on `action_scheduler_init`.
@@ -90,6 +93,25 @@ All stored calls run in the order they were made.
 Action Scheduler stores arguments as JSON and passes them to the callback
 with `array_values()`, so callbacks receive them in order, by position. Keep
 arguments to scalars and arrays.
+
+## A repeating event that stops itself
+
+WP Cron schedules the next run of a repeating event before its callback runs,
+so a callback can stop the event with `wp_clear_scheduled_hook()`,
+`wp_unschedule_hook()` or `wp_unschedule_event( wp_next_scheduled( $hook ),
+$hook )`. Action Scheduler creates the next run after the callback. To keep
+the WP Cron behavior, the plugin:
+
+- counts such a call from inside the running callback as a stop, and returns
+  `1` (or `true`) for it;
+- returns `false` from `wp_next_scheduled()` for the stopped action for the
+  rest of the callback;
+- lets the callback schedule the same event again, for example with a new
+  interval;
+- cancels the next run when Action Scheduler creates it after the callback,
+  also when the callback failed.
+
+The canceled next run shows as **Canceled** on the Scheduled Actions screen.
 
 ## Running the events
 

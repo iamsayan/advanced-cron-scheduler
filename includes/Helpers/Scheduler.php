@@ -218,11 +218,12 @@ trait Scheduler
 	 * arguments exists. Single actions with the same data do not block a new
 	 * recurring event, like in WordPress core.
 	 *
-	 * @param string $hook Action hook.
-	 * @param array  $args Arguments.
+	 * @param string $hook       Action hook.
+	 * @param array  $args       Arguments.
+	 * @param int    $exclude_id Action ID to ignore.
 	 * @return bool
 	 */
-	protected function has_recurring_action( $hook, $args ) {
+	protected function has_recurring_action( $hook, $args, $exclude_id = 0 ) {
 	    $ids = $this->get_next_actions( [
 	        'hook'     => $hook,
 	        'args'     => $args,
@@ -232,6 +233,10 @@ trait Scheduler
 	    ] );
 
 	    foreach ( (array) $ids as $action_id ) {
+	        if ( (int) $action_id === (int) $exclude_id ) {
+	            continue;
+	        }
+
 	        $schedule = $this->get_action_schedule( $action_id );
 	        if ( $schedule && $schedule->is_recurring() ) {
 	            return true;

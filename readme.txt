@@ -134,6 +134,7 @@ Release Date: 16th December, 2026
 * Fixed: Single events scheduled before Action Scheduler was ready were lost, and early events sharing a hook overwrote each other.
 * Fixed: `wp_unschedule_hook()` did not remove events that had arguments.
 * Fixed: `wp_next_scheduled()` / `wp_get_scheduled_event()` returned an event for a timestamp that had no action, and a wrong value while the action was running.
+* Fixed: A repeating event whose callback unscheduled itself (for example with `wp_clear_scheduled_hook()`) kept running, because Action Scheduler schedules the next run after the callback.
 * Fixed: Possible division-by-zero fatal error when rescheduling an event without an interval.
 * Fixed: PHP error when another plugin cancelled an event through the `schedule_event` filter.
 * Fixed: Migration removed WP Cron events even when Action Scheduler failed to store them, and left duplicates in WP Cron when the action already existed.

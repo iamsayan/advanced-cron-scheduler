@@ -34,6 +34,20 @@ class Connection
 	 */
     protected $events = [];
 
+    /**
+     * The recurring action of this plugin that is running in this request.
+     *
+     * @var array|null {
+     *     @type int    $id        Action ID.
+     *     @type string $hook      Action hook.
+     *     @type string $args      Arguments as JSON.
+     *     @type int    $timestamp Scheduled time.
+     *     @type bool   $stop      Whether its callback unscheduled it.
+     *     @type bool   $done      Whether its callback has returned.
+     * }
+     */
+    protected $running = null;
+
 	/**
 	 * Register functions.
 	 */
@@ -45,6 +59,10 @@ class Connection
 		$this->filter( 'pre_clear_scheduled_hook', 'pre_clear_scheduled_hook', 10, 3 );
 		$this->filter( 'pre_get_scheduled_event', 'pre_get_scheduled_event', 10, 4 );
         $this->action( 'action_scheduler_init', 'register_crons' );
+        $this->action( 'action_scheduler_begin_execute', 'begin_execute' );
+        $this->action( 'action_scheduler_after_execute', 'end_execute' );
+        $this->action( 'action_scheduler_failed_execution', 'end_execute' );
+        $this->action( 'action_scheduler_stored_action', 'stored_action' );
         // Runs after MigrateActions::regenerate_crons() (priority 10).
         $this->action( 'acswp/plugin_deactivate', 'disconnect', 20 );
 	}
@@ -125,7 +143,7 @@ class Connection
         }
 
         // A recurring event with the same hook and arguments already exists.
-        if ( $this->has_recurring_action( $event->hook, $event->args ) ) {
+        if ( $this->has_recurring_action( $event->hook, $event->args, $this->stopped_action_id() ) ) {
             return false;
         }
 
@@ -228,6 +246,12 @@ class Connection
             return true;
         }
 
+        // The running action unschedules itself, as in
+        // `wp_unschedule_event( wp_next_scheduled( $hook ), $hook )`.
+        if ( $this->stop_running( $hook, $args, (int) $timestamp ) ) {
+            return true;
+        }
+
         // Not in Action Scheduler: the event may still be in WP Cron.
     	return null;
     }
@@ -255,7 +279,7 @@ class Connection
             return null;
         }
     
-    	return $this->cancel_actions( $hook, null ) + $this->remove_wp_cron_events( $hook, null );
+    	return $this->cancel_actions( $hook, null ) + $this->remove_wp_cron_events( $hook, null ) + (int) $this->stop_running( $hook, null );
     }
     
     /**
@@ -284,7 +308,7 @@ class Connection
             return null;
         }
 
-    	return $this->cancel_actions( $hook, $args ) + $this->remove_wp_cron_events( $hook, $args );
+    	return $this->cancel_actions( $hook, $args ) + $this->remove_wp_cron_events( $hook, $args ) + (int) $this->stop_running( $hook, $args );
     }
     
     /**
@@ -329,7 +353,7 @@ class Connection
                     'status' => \ActionScheduler_Store::STATUS_RUNNING,
                 ] );
 
-                if ( ! empty( $running ) ) {
+                if ( ! empty( $running ) && (int) $running[0] !== $this->stopped_action_id() ) {
                     $action_id = (int) $running[0];
                     $timestamp = $this->get_action_timestamp( $action_id );
                     if ( ! $timestamp ) {
@@ -388,7 +412,7 @@ class Connection
 
     /**
      * Whether a pending action with this hook and arguments is scheduled
-     * between two timestamps (both exclusive).
+     * between two timestamps (both inclusive, like WordPress core).
      *
      * @param string $hook Action hook.
      * @param array  $args Arguments.
@@ -401,7 +425,7 @@ class Connection
             'hook'         => $hook,
             'args'         => $args,
             'date'         => (int) $min,
-            'date_compare' => '>',
+            'date_compare' => '>=',
         ] );
 
         if ( empty( $ids ) ) {
@@ -410,7 +434,7 @@ class Connection
 
         $next = $this->get_action_timestamp( (int) $ids[0] );
 
-        return false !== $next && $next < $max;
+        return false !== $next && $next <= $max;
     }
 
     /**
@@ -488,6 +512,15 @@ class Connection
             switch ( $type ) {
                 case 'schedule':
                     if ( false === $data->schedule ) {
+                        // Before Action Scheduler was ready, wp_next_scheduled() could
+                        // only see WP Cron, so code like `if ( ! wp_next_scheduled() )`
+                        // asked for this event even if it was already in Action
+                        // Scheduler. Skip it when a pending or running one exists, or
+                        // a low-traffic site would get a new copy on every page load.
+                        if ( $this->get_next_action( $data->hook, $data->args ) ) {
+                            break;
+                        }
+
                         // Single events need wp_schedule_single_event(): wp_schedule_event()
                         // rejects a `false` schedule.
                         \wp_schedule_single_event( $data->timestamp, $data->hook, $data->args );
@@ -506,6 +539,117 @@ class Connection
                     break;
             }
         }
+    }
+
+    /**
+     * Remember the recurring action of this plugin that starts running.
+     *
+     * @param int $action_id Action ID.
+     */
+    public function begin_execute( $action_id ) {
+        $this->running = null;
+
+        $action = $this->get_action( $action_id );
+        if ( ! $action || 'mwpcac' !== $action->get_group() ) {
+            return;
+        }
+
+        $schedule = $action->get_schedule();
+        if ( ! $schedule || ! $schedule->is_recurring() ) {
+            return;
+        }
+
+        $date = $schedule->get_date();
+
+        $this->running = [
+            'id'        => (int) $action_id,
+            'hook'      => $action->get_hook(),
+            'args'      => \wp_json_encode( $action->get_args() ),
+            'timestamp' => $date ? (int) $date->getTimestamp() : 0,
+            'stop'      => false,
+            'done'      => false,
+        ];
+    }
+
+    /**
+     * The callback of the running action has returned (or failed). Action
+     * Scheduler creates the next instance after this.
+     */
+    public function end_execute() {
+        if ( ! empty( $this->running ) ) {
+            $this->running['done'] = true;
+        }
+    }
+
+    /**
+     * Mark the running recurring action as stopped when its own callback
+     * unschedules it.
+     *
+     * WP Cron schedules the next run before the callback, so unscheduling the
+     * hook inside the callback stops the event. Action Scheduler schedules
+     * the next run after the callback, so there is nothing to cancel yet:
+     * stored_action() cancels it once it is created.
+     *
+     * @param string     $hook      Action hook.
+     * @param array|null $args      Arguments to match, or null for any arguments.
+     * @param int|null   $timestamp Timestamp to match, or null for any time.
+     * @return bool Whether the running action matched.
+     */
+    private function stop_running( $hook, $args, $timestamp = null ) {
+        // Only calls made by the callback itself, while it runs.
+        if ( empty( $this->running ) || $this->running['stop'] || $this->running['done'] || $hook !== $this->running['hook'] ) {
+            return false;
+        }
+
+        if ( null !== $args && \wp_json_encode( $args ) !== $this->running['args'] ) {
+            return false;
+        }
+
+        if ( null !== $timestamp && $timestamp !== $this->running['timestamp'] ) {
+            return false;
+        }
+
+        $this->running['stop'] = true;
+
+        return true;
+    }
+
+    /**
+     * ID of the running action whose callback stopped it, or 0.
+     *
+     * @return int
+     */
+    private function stopped_action_id() {
+        return ! empty( $this->running ) && $this->running['stop'] ? $this->running['id'] : 0;
+    }
+
+    /**
+     * Cancel the next instance Action Scheduler creates for a recurring
+     * action that was stopped by its own callback.
+     *
+     * @param int $action_id ID of the action just stored.
+     */
+    public function stored_action( $action_id ) {
+        // Only the action stored after the callback returned is the next
+        // instance. Actions the callback stored itself (for example the same
+        // event with a new interval) are kept.
+        if ( empty( $this->running ) || ! $this->running['stop'] || ! $this->running['done'] || (int) $action_id === $this->running['id'] ) {
+            return;
+        }
+
+        $action = $this->get_action( $action_id );
+        if (
+            ! $action
+            || 'mwpcac' !== $action->get_group()
+            || $action->get_hook() !== $this->running['hook']
+            || \wp_json_encode( $action->get_args() ) !== $this->running['args']
+            || ! $action->get_schedule()->is_recurring()
+        ) {
+            return;
+        }
+
+        $this->running = null;
+        $this->cancel_scheduled_action( $action_id );
     }
 
     /**

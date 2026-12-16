@@ -60,6 +60,12 @@ interval after the moment it ran. Example: an hourly task that was due at
 10:00 but ran at 10:20 runs next at about 11:20. A run that is late moves the
 later runs too.
 
+Action Scheduler plans that next run after the task finishes, while WP Cron
+plans it before the task starts. A task that stops itself from inside its
+own code (with `wp_clear_scheduled_hook()`, `wp_unschedule_hook()` or
+`wp_unschedule_event()`) still stops: the plugin cancels the next run as soon
+as Action Scheduler creates it.
+
 ---
 
 **Related:** [Activation and deactivation](activation-and-deactivation.md) ·

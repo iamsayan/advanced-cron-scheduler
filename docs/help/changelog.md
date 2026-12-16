@@ -34,6 +34,7 @@ Release date: 16th December, 2026
 - The duplicate check for single events only looked at the next action, so duplicates inside the 10-minute window could still be created.
 - A single event stopped a recurring event with the same hook and arguments from being scheduled.
 - Events still stored in WP Cron could not be found, unscheduled or cleared while the plugin was active.
+- A repeating event whose callback unscheduled itself (for example with `wp_clear_scheduled_hook()`) kept running, because Action Scheduler schedules the next run after the callback.
 - Events with object arguments, or arguments longer than 8000 characters, broke in Action Scheduler. They now stay in WP Cron.
 - A possible division-by-zero fatal error when rescheduling an event without an interval.
 - A PHP error when another plugin canceled an event through the `schedule_event` filter.
