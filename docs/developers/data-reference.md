@@ -46,7 +46,7 @@ Only keys with a value are saved. A missing key means "use the default".
   `{prefix}actionscheduler_logs`, `{prefix}actionscheduler_groups`,
   `{prefix}actionscheduler_claims`).
 - Action Scheduler deletes completed and canceled actions after the
-  [Data Retention Period](../settings/overview.md#data-retention-period).
+  [Data Retention Period](../settings/overview.md#data-retention-period). It deletes failed actions after 3 months.
 
 ## What is removed
 

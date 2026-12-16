@@ -1,7 +1,7 @@
 === Advanced Cron Scheduler for WordPress ===
 Contributors: infosatech
 Tags: scheduler, wp cron, debug, cron manager, action scheduler
-Requires at least: 6.5
+Requires at least: 6.9
 Tested up to: 7.2
 Stable tag: 1.1.5
 Requires PHP: 7.2
@@ -115,7 +115,7 @@ Yes. Network activation migrates the events of every site, and network deactivat
 
 = Will it work with my theme? =
 
-Yes, our plugins work independently of themes you are using. As long as your website is running on WordPress version 6.5 or later and PHP 7.2 or later, it will work.
+Yes, our plugins work independently of themes you are using. As long as your website is running on WordPress version 6.9 or later and PHP 7.2 or later, it will work.
 
 == Screenshots ==
 
@@ -161,7 +161,8 @@ Release Date: 16th December, 2026
 * Improved: Clearer help text for the "Enable Unique Actions" and "Data Retention Period" settings.
 * Added: Full documentation, linked from the settings page, the Plugins screen and the activation notice.
 * Added: Plugin options are removed when the plugin is deleted, on every site of a multisite network.
-* Updated: Action Scheduler library to v3.9.3.
+* Updated: Action Scheduler library to v4.2.0. Unique actions now also compare arguments, and failed actions are deleted after 3 months.
+* Minimum WordPress supported version is now 6.9.
 * Minimum PHP supported version is now 7.2.
 * Tested up to WordPress 7.2.
 
@@ -265,4 +266,4 @@ Release Date: 2nd March, 2021
 == Upgrade Notice ==
 
 = 1.1.5 =
-Important bug and security fixes. Requires PHP 7.2 or higher. If anything does not work after the update, deactivate and re-activate the plugin.
+Important bug and security fixes. Requires WordPress 6.9 and PHP 7.2 or higher. If anything does not work after the update, deactivate and re-activate the plugin.

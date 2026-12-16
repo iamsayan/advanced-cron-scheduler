@@ -90,7 +90,7 @@ the `action_scheduler_run_queue` event.
 
 ## The plugin turned itself off after activation
 
-Your site is older than WordPress 6.5 or PHP 7.2. See
+Your site is older than WordPress 6.9 or PHP 7.2. See
 [Installation](../getting-started/installation.md#what-you-need-first).
 
 ## Still stuck?

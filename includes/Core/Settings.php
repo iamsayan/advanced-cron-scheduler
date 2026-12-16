@@ -230,7 +230,7 @@ class Settings
 	public function unique_action_field() { ?>
 		<div class="acswp-settings">
 			<label><input type="checkbox" name="acswp_settings[unique_action]" value="1" <?php checked( $this->get_settings( 'unique_action' ), 1 ); ?> /> <?php esc_html_e( 'Enabling Unique Actions will prevent actions from being duplicated', 'migrate-wp-cron-to-action-scheduler' ); ?></label>
-			<small><?php esc_html_e( 'Only one pending action per hook is allowed, whatever its arguments. Leave this off unless every hook on your site needs only one pending task at a time.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/overview.md', 'enable-unique-actions' ); ?></small>
+			<small><?php esc_html_e( 'Only one pending action with the same hook and arguments is allowed at a time.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/overview.md', 'enable-unique-actions' ); ?></small>
 		</div>
 		<?php
 	}

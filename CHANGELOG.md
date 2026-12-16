@@ -40,7 +40,8 @@ Release Date: 16th December, 2026
 * Improved: Clearer help text for the "Enable Unique Actions" and "Data Retention Period" settings.
 * Added: Full documentation, linked from the settings page, the Plugins screen and the activation notice.
 * Added: Plugin options are removed when the plugin is deleted, on every site of a multisite network.
-* Updated: Action Scheduler library to v3.9.3.
+* Updated: Action Scheduler library to v4.2.0. Unique actions now also compare arguments, and failed actions are deleted after 3 months.
+* Minimum WordPress supported version is now 6.9.
 * Minimum PHP supported version is now 7.2.
 * Tested up to WordPress 7.2.
 

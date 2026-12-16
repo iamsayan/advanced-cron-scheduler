@@ -61,8 +61,9 @@ also run `wp action-scheduler clean` with [WP-CLI](../using/wp-cli.md#clean-up-o
 <details>
 <summary>Should I turn on Enable Unique Actions?</summary>
 
-Usually not. It allows only one pending action per hook, whatever its
-arguments, so it can block legitimate tasks. See
+Usually not. It allows only one pending action per hook and arguments, even
+at different times, so a task scheduled again for later is skipped while the
+earlier one is pending. See
 [Enable Unique Actions](../settings/overview.md#enable-unique-actions).
 
 </details>

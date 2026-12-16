@@ -35,9 +35,9 @@ Full documentation is in the [`docs/`](docs/README.md) folder:
 
 ## Requirements
 
-* WordPress 6.5 or later (tested up to 7.2)
+* WordPress 6.9 or later (tested up to 7.2)
 * PHP 7.2 or later
-* Bundled library: Action Scheduler 3.9.3
+* Bundled library: Action Scheduler 4.2.0
 
 ## How it works
 

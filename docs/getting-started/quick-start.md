@@ -18,7 +18,7 @@ click **Activate**. See [Installation](installation.md) if you need help.
 The tasks this plugin moved from WP Cron show `mwpcac` in the **Group**
 column. `mwpcac` is the [group](glossary.md#group) the plugin uses for them.
 To find one task, type its hook name in the search box and click
-**Search hook, args and claim ID**.
+**Search hook, args, action ID and claim ID**.
 
 > [!NOTE]
 > Some tasks stay in WP Cron on purpose, for example update checks. See

@@ -25,7 +25,7 @@ Change the fields, then click **Save Changes**.
 | Field | What it does | Default |
 | --- | --- | --- |
 | [Show Admin Bar](#show-admin-bar) | Adds a **Tasks** link to the admin bar. | Off |
-| [Enable Unique Actions](#enable-unique-actions) | Allows only one pending action per hook. | Off |
+| [Enable Unique Actions](#enable-unique-actions) | Allows only one pending action per hook and arguments. | Off |
 | [Disable Past-Due Checking](#disable-past-due-checking) | Turns off Action Scheduler's past-due notice. | Off |
 | [Data Retention Period](#data-retention-period) | How long finished actions are kept. | 30 days |
 | [Queue Batch Size](#queue-batch-size) | Actions taken in one batch. | 25 |
@@ -48,16 +48,16 @@ Checkbox: **Enabling Unique Actions will prevent actions from being
 duplicated**.
 
 When it is on, Action Scheduler refuses a new action if an action with the
-same [hook](../getting-started/glossary.md#hook) is already pending or
-running in the `mwpcac` group.
+same [hook](../getting-started/glossary.md#hook) and the same
+[arguments](../getting-started/glossary.md#arguments) is already pending or
+running in the `mwpcac` group, whatever its time. Tasks with other arguments
+(for example `my_plugin_process_post` for post 1 and for post 2) are not
+affected.
 
-> [!CAUTION]
-> Action Scheduler compares only the hook, not the
-> [arguments](../getting-started/glossary.md#arguments). If a plugin schedules
-> one event per post with the same hook (for example
-> `my_plugin_process_post` for post 1, post 2 and post 3), only the first is
-> scheduled while it is pending. Leave this off unless you know every hook on
-> your site needs only one pending task at a time.
+> [!NOTE]
+> This also blocks a one-time task that is scheduled again for a later time
+> while the earlier one is still pending. WordPress itself only skips
+> duplicates within 10 minutes.
 
 The plugin already skips duplicates the way WordPress does, so most sites do
 not need this setting. See [How it works](../how-it-works/overview.md#what-happens-when-a-plugin-schedules-a-task).
@@ -79,7 +79,9 @@ A number and a unit: **Minutes**, **Hours**, **Days**, **Weeks**, **Months**
 or **Years**. The unit defaults to **Days**.
 
 Action Scheduler deletes completed and canceled actions, with their logs,
-after this time. Empty means 30 days.
+after this time. Empty means 30 days. Failed actions are kept for 3 months,
+whatever this setting says (Action Scheduler's
+`action_scheduler_retention_period_for_failed` filter changes that).
 
 | You enter | Actions are kept for |
 | --- | --- |

@@ -37,7 +37,7 @@ does not change.
    `apply_filters( 'action_scheduler_queue_runner_batch_size', 25 )`).
 4. Never write secrets, real e-mail addresses or customer data. Use
    `example.com` and similar placeholders.
-5. Requirements: WordPress 6.5+, PHP 7.2+.
+5. Requirements: WordPress 6.9+, PHP 7.2+.
 
 ## Audience and tone
 

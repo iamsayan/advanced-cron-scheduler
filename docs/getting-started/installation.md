@@ -9,7 +9,7 @@
 
 | Requirement | Minimum version | Notes |
 | --- | --- | --- |
-| WordPress | 6.5 | |
+| WordPress | 6.9 | Required by the bundled Action Scheduler 4.2. |
 | PHP | 7.2 | Ask your host if you are not sure which version you have. |
 
 You need an account that can activate plugins, usually the
@@ -17,9 +17,9 @@ You need an account that can activate plugins, usually the
 settings and the **Scheduled Actions** screen.
 
 > [!NOTE]
-> If your site is older than WordPress 6.5 or PHP 7.2, the plugin turns itself
+> If your site is older than WordPress 6.9 or PHP 7.2, the plugin turns itself
 > off right after activation. It shows one of these notices:
-> "You are using the outdated WordPress, please update it to version 6.5 or
+> "You are using the outdated WordPress, please update it to version 6.9 or
 > higher." or "Advanced Cron Scheduler for WordPress requires PHP version 7.2
 > or above. Please update PHP to run this plugin."
 

@@ -27,7 +27,7 @@ The tasks this plugin moved from WP Cron show `mwpcac` in the **Group**
 column. Click the **Group** column heading to sort by group.
 
 To find one task, type its [hook](../getting-started/glossary.md#hook) name
-in the search box and click **Search hook, args and claim ID**.
+in the search box and click **Search hook, args, action ID and claim ID**.
 
 ## Status links
 
@@ -63,8 +63,8 @@ Hover a pending task in the **Hook** column:
 ## The past-due notice
 
 Action Scheduler checks for past-due actions in the admin area. When it finds
-some, it shows a notice that starts with "Action Scheduler:" and says
-"past-due actions found; something may be wrong".
+some, it shows a notice that starts with "Action Scheduler:" and says how
+many past-due actions it found, followed by "found; something may be wrong".
 
 This usually means the queue runner does not run often enough. See
 [Troubleshooting](../help/troubleshooting.md#tasks-are-past-due-or-do-not-run).

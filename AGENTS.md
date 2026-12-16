@@ -70,7 +70,7 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 
 ## Coding rules
 
-- Target PHP 7.2+ and WordPress 6.5+ (see the `ACSWP` class). Do not use newer PHP syntax.
+- Target PHP 7.2+ and WordPress 6.9+ (see the `ACSWP` class). Do not use newer PHP syntax.
 - Follow WordPress Coding Standards (`phpcs.xml`). Text domain: `migrate-wp-cron-to-action-scheduler`.
 - Every PHP file starts with `defined( 'ABSPATH' ) || exit;` (except `uninstall.php`, which checks `WP_UNINSTALL_PLUGIN`).
 - Escape all output (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`). Sanitize all input; new settings must be handled in `Settings::sanitize_settings()`.

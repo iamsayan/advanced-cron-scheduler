@@ -84,7 +84,7 @@ creates an action.
 | `$unique` | `bool` | The [Enable Unique Actions](../settings/overview.md#enable-unique-actions) setting. |
 
 Action Scheduler then refuses a new action when an action with the same hook
-is pending or running in the `mwpcac` group, whatever its arguments.
+and arguments is pending or running in the `mwpcac` group.
 
 ### `acswp/show_admin_bar_item`
 
