@@ -1,6 +1,7 @@
 /.wordpress-org
 /.git
 /.github
+/docs
 /node_modules
 /vendor/bin
 

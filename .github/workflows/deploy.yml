@@ -48,6 +48,9 @@ jobs:
         run: |
           find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 
+      - name: Check docs links
+        run: python3 .github/scripts/check-docs-links.py
+
       - name: Install Subversion
         run: |
           sudo apt-get update

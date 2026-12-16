@@ -11,6 +11,7 @@
 namespace ACSWP\Plugin\Base;
 
 use ACSWP\Plugin\Helpers\Hooker;
+use ACSWP\Plugin\Helpers\HelperFunctions;
 use ACSWP\Plugin\Base\BaseController;
 
 defined( 'ABSPATH' ) || exit;
@@ -21,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class Actions extends BaseController
 {
 	use Hooker;
+	use HelperFunctions;
 
 	/**
 	 * Register functions.
@@ -45,6 +47,7 @@ class Actions extends BaseController
 	 */
 	public function meta_links( $links, $file ) {
 		if ( $file === $this->plugin ) { // only for this plugin
+			$links[] = '<a href="' . esc_url( $this->docs_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Documentation', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';
 			$links[] = '<a href="https://actionscheduler.org/api/" target="_blank" rel="noopener">' . esc_html__( 'Usage', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';
 			$links[] = '<a href="https://actionscheduler.org/faq/" target="_blank" rel="noopener">' . esc_html__( 'FAQ', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';
 			$links[] = '<a href="https://github.com/iamsayan/advanced-cron-scheduler" target="_blank" rel="noopener">' . esc_html__( 'GitHub', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';

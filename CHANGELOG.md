@@ -26,6 +26,7 @@ Release Date: 16th December, 2026
 * Fixed: On multisite, network deactivation moved the events back to WP Cron on the main site only, so the events of all other sites were lost. Network activation now migrates every site.
 * Fixed: Plugins deactivated in the same bulk action after this plugin left their events behind in WP Cron.
 * Fixed: Fatal error when two copies of the plugin were active at the same time.
+* Fixed: Negative numbers in the settings were saved as positive numbers instead of being removed.
 * Security: Notice dismiss requests are limited to administrators and to the known notices, so they can no longer write arbitrary options.
 * Security: Settings are now sanitized and validated before they are saved.
 * Security: Admin notices and the admin bar link are only shown to administrators.
@@ -33,6 +34,8 @@ Release Date: 16th December, 2026
 * Security: Plugin action links are now escaped.
 * Improved: The Timeout setting is now clearly in seconds, with a minimum of 60 seconds.
 * Improved: Notice texts are now translatable, and translations load on `init`.
+* Improved: Clearer help text for the "Enable Unique Actions" and "Data Retention Period" settings.
+* Added: Full documentation, linked from the settings page, the Plugins screen and the activation notice.
 * Added: Plugin options are removed when the plugin is deleted, on every site of a multisite network.
 * Updated: Action Scheduler library to v3.9.3.
 * Minimum PHP supported version is now 7.2.

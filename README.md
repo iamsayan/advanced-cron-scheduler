@@ -23,6 +23,16 @@ Action Scheduler works by triggering an action hook to run at some time in the f
 
 Think of it like an extension to `do_action()` which adds the ability to delay and repeat a hook.
 
+## Documentation
+
+Full documentation is in the [`docs/`](docs/README.md) folder:
+
+* [Quick start](docs/getting-started/quick-start.md)
+* [How it works](docs/how-it-works/overview.md)
+* [Settings reference](docs/settings/overview.md) and [Performance tuning](docs/settings/performance-tuning.md)
+* [FAQ](docs/help/faq.md) and [Troubleshooting](docs/help/troubleshooting.md)
+* Developers: [Hooks](docs/developers/hooks.md), [WP Cron functions](docs/developers/cron-functions.md), [Data reference](docs/developers/data-reference.md)
+
 ## Requirements
 
 * WordPress 6.5 or later (tested up to 7.2)
@@ -40,13 +50,15 @@ Think of it like an extension to `do_action()` which adds the ability to delay a
 
 ## Settings
 
-Go to **Settings > Advanced Scheduler** to change:
+Go to **Settings > Advanced Scheduler** to change the settings below. See the [Settings reference](docs/settings/overview.md):
 
 * Admin bar link, unique actions, past-due checking
 * Data retention period for completed actions
 * Queue batch size, concurrent batches, timeout and time limit (seconds)
 
 ## Filters
+
+See [Hooks](docs/developers/hooks.md) for parameters and examples.
 
 * `acswp/protected_hooks` – array of hooks that must stay in WP Cron.
 * `acswp/unique_action` – force unique actions on or off.
@@ -93,7 +105,8 @@ Action Scheduler is developed and maintained by [Automattic](http://automattic.c
 * `composer install` – install Action Scheduler into `vendor/` (the `vendor/` folder is committed because WordPress.org needs it).
 * `composer build` – rebuild the autoloader and the translation template (needs WP-CLI).
 * Releases are published to WordPress.org by the GitHub Action in `.github/workflows/deploy.yml` when a GitHub release is published.
-* See [AGENTS.md](AGENTS.md) for the rules to keep code, changelog and readme files in sync.
+* See [AGENTS.md](AGENTS.md) for the rules to keep code, changelogs, readme files and docs in sync.
+* Check the docs links with `python3 .github/scripts/check-docs-links.py`.
 
 ## Changelog
 

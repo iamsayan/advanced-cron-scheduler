@@ -11,10 +11,11 @@ It replaces WP Cron with the [Action Scheduler](https://actionscheduler.org) lib
 - `includes/Helpers/HelperFunctions.php` → `get_protected_hooks()` lists core hooks that must stay in WP Cron.
 - `includes/Core/Settings.php` is the settings page (**Settings > Advanced Scheduler**, option `acswp_settings`), and `includes/Core/Admin.php` applies those settings to Action Scheduler filters.
 - `vendor/` is **committed** (WordPress.org needs it). Action Scheduler lives in `vendor/woocommerce/action-scheduler`.
+- `docs/` is the user documentation (GitHub Markdown, also a Docsify website). The plugin links to it with `docs_url()`. See [Documentation](#documentation).
 
 ## The sync rule (most important)
 
-**Every change to code must be reflected in the changelog and readme files in the same change (same commit / PR).** Never leave them out of date.
+**Every change to code must be reflected in the changelogs, the readme files and the docs in the same change (same commit / PR).** Never leave them out of date.
 
 When you change anything under `includes/`, `migrate-wp-cron-to-action-scheduler.php`, `uninstall.php`, `composer.json` or `vendor/`, update all of these together:
 
@@ -22,6 +23,8 @@ When you change anything under `includes/`, `migrate-wp-cron-to-action-scheduler
 | --- | --- |
 | `CHANGELOG.md` | Add a line under the next version's `## x.y.z` heading. |
 | `readme.txt` | Add the **same** line under `= x.y.z =` in `== Changelog ==`. |
+| `docs/help/changelog.md` | The same change, as a plain sentence under the version's **Security**, **Bug fixes** or **Improvements** heading (no prefix; may be grouped by area). |
+| `docs/` pages | The pages that describe what you changed. See the table in [Documentation](#documentation). |
 | `readme.txt` header | `Stable tag`, `Tested up to`, `Requires at least`, `Requires PHP` when they change. |
 | `migrate-wp-cron-to-action-scheduler.php` | `Version:`, `Requires at least:`, `Requires PHP:` in the header, and `$version`, `$wordpress_version`, `$php_version` in the `ACSWP` class. |
 | `README.md` | Requirements, How it works, Settings, Filters sections when behaviour, settings, filters or requirements change. |
@@ -57,11 +60,13 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 ### Checklist before you finish
 
 1. `find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l` passes.
-2. Changelog lines added to **both** `CHANGELOG.md` and `readme.txt`, with identical text.
+2. Changelog lines added to `CHANGELOG.md` and `readme.txt` (identical text) and to `docs/help/changelog.md`.
 3. All version numbers listed above agree.
 4. `README.md` and the `readme.txt` description/FAQ still describe how the plugin really works.
 5. If requirements changed: plugin header, `ACSWP` class properties, `readme.txt` header, `composer.json` (`require.php`) and `README.md` all agree.
 6. New files that must not ship to WordPress.org are added to `.distignore`.
+7. `python3 .github/scripts/check-docs-links.py` reports 0 problems.
+8. Search the docs for the old behavior or label you changed (`grep -rn "old label" docs README.md readme.txt`) and fix what is left.
 
 ## Coding rules
 
@@ -71,12 +76,43 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 - Escape all output (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`). Sanitize all input; new settings must be handled in `Settings::sanitize_settings()`.
 - Every request that changes data needs a nonce check **and** a capability check (`manage_options`).
 - Do not add capability checks inside activation/deactivation hooks: they break WP-CLI.
-- Plugin hooks use the `acswp/` prefix through `Hooker::do_action()` / `Hooker::do_filter()`. Document new public filters in `README.md`.
+- Plugin hooks use the `acswp/` prefix through `Hooker::do_action()` / `Hooker::do_filter()`. Document new public hooks in `docs/developers/hooks.md` and the Filters list in `README.md`.
+- **Links to the docs:** build them with `$this->docs_url( 'folder/page.md', 'anchor' )` (or `Settings::docs_link()` on the settings screen) from the `HelperFunctions` trait; never hard-code the docs address. It is the only place to change if the docs move.
 - Use the Action Scheduler API (`as_*` functions, `ActionScheduler::store()`), not raw SQL on its tables. Keep the `mwpcac` group name: existing sites depend on it.
 - Never remove a WP Cron event before the matching Action Scheduler action is stored, and never cancel actions before WP Cron is saved: events must not be lost or run twice.
 - In the `pre_*` cron filters, return `null` when this plugin does not handle the event (protected hook, Action Scheduler not ready, event not in Action Scheduler) so WordPress core uses WP Cron. Only events whose arguments pass `Scheduler::can_store_args()` (scalars/arrays, JSON ≤ 8000 chars) may go to Action Scheduler.
 - Multisite: activation/deactivation receive `$network_wide`; network-wide work must run for every site (`MigrateActions::for_each_site()`).
 - Do not add hooks to `get_protected_hooks()` lightly: existing sites already have those events in Action Scheduler.
+
+## Documentation
+
+`docs/` holds the user docs as plain GitHub Markdown (no build). `docs/README.md` is the index and `docs/WRITING.md` is the style guide: read it before you write a page (exact UI labels and defaults from the code, plain language, relative `.md` links, an "In short" box on every page). `docs/` is in `.distignore`, so it is not shipped to WordPress.org.
+
+| You changed | Also update |
+| --- | --- |
+| A settings field: label, help text, default, minimum (`Settings.php`, `Admin.php`) | `docs/settings/overview.md`, `docs/settings/performance-tuning.md` for the four performance fields, and `docs/developers/data-reference.md` if a key changed |
+| How WP Cron calls are handled (`Connection.php`, `Scheduler.php`) | `docs/how-it-works/overview.md` and `docs/developers/cron-functions.md` |
+| Activation, deactivation, migration, uninstall (`MigrateActions.php`, `Activate.php`, `Deactivate.php`, `uninstall.php`) | `docs/how-it-works/activation-and-deactivation.md`, `docs/how-it-works/multisite.md`, `docs/developers/data-reference.md` |
+| Protected hooks or which events stay in WP Cron | `docs/how-it-works/events-kept-in-wp-cron.md` |
+| A hook (added, removed, new parameter) | `docs/developers/hooks.md` and the Filters list in `README.md` |
+| An option, transient or what deactivation/uninstall removes | `docs/developers/data-reference.md` |
+| Notices, links on the Plugins screen, admin bar | `docs/getting-started/installation.md` and `docs/using/scheduled-actions-screen.md` |
+| Requirements | `docs/getting-started/installation.md` and `docs/WRITING.md`, as well as the files in the sync table |
+| Action Scheduler version | `docs/README.md` is version-free; check `docs/using/` and `docs/settings/` against the new library defaults |
+| A docs page added | Link it from `docs/README.md` and add it to `docs/_sidebar.md` (the link checker fails if it is missing) |
+| A docs page renamed, moved or a heading renamed | Every link to it: other docs pages, `README.md`, `readme.txt` and the links the plugin opens (`grep -rn "docs_url(\|docs_link(" includes`) |
+
+`python3 .github/scripts/check-docs-links.py` checks every relative link and `#anchor` in `docs/` and `README.md`, the sidebar, and every `docs_url()` / `docs_link()` call in `includes/`. The deploy workflow runs it too.
+
+### Docs website
+
+The same Markdown files are also a website on GitHub Pages (repository **Settings → Pages**: source "Deploy from a branch", branch `main`, folder `/docs`). The site is [Docsify](https://docsify.js.org/), which renders the `.md` files in the browser, so there is no build and the pages read the same on github.com.
+
+- `docs/index.html` loads Docsify from jsDelivr at pinned versions with `integrity` hashes. To upgrade, change the version and compute the new hash from the published file (`openssl dgst -sha384 -binary FILE | openssl base64 -A`); a wrong hash stops the site from loading.
+- `docs/_sidebar.md` is the site menu. Its links start with `/` (from the `docs/` folder).
+- `docs/theme.css` holds the colors and small style changes; `docs/.nojekyll` stops GitHub from running Jekyll on the folder.
+- Preview locally with `python3 -m http.server 8300 --directory docs` and open `http://127.0.0.1:8300/`.
+- Pages keep using relative `.md` links and GitHub alerts (`> [!TIP]`). Do not add front matter or Docsify-only syntax to the pages.
 
 ## Updating Action Scheduler
 
@@ -88,6 +124,6 @@ Commit the whole `vendor/` change. Check the new version's PHP requirement (`com
 
 ## Releasing
 
-1. Make sure the sync rule above is met and set the release date.
+1. Make sure the sync rule above is met and set the release date in `CHANGELOG.md`, `readme.txt` and `docs/help/changelog.md`. Update the version in `docs/README.md` and `docs/WRITING.md`.
 2. Merge to `main`, then publish a GitHub release with tag `v<version>` (for example `v1.1.6`).
 3. `.github/workflows/deploy.yml` checks the versions, deploys to WordPress.org SVN with `10up/action-wordpress-plugin-deploy` and attaches the zip to the release. It needs the `SVN_USERNAME` and `SVN_PASSWORD` secrets in the `wp.org plugin` environment.

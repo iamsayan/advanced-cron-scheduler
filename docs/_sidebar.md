@@ -1,0 +1,25 @@
+- [Home](/README.md)
+- **Getting started**
+  - [Introduction](/getting-started/introduction.md)
+  - [Installation](/getting-started/installation.md)
+  - [Quick start](/getting-started/quick-start.md)
+  - [Glossary](/getting-started/glossary.md)
+- **How it works**
+  - [Overview](/how-it-works/overview.md)
+  - [Activation and deactivation](/how-it-works/activation-and-deactivation.md)
+  - [Events kept in WP Cron](/how-it-works/events-kept-in-wp-cron.md)
+  - [Multisite](/how-it-works/multisite.md)
+- **Using the plugin**
+  - [Scheduled Actions screen](/using/scheduled-actions-screen.md)
+  - [WP-CLI](/using/wp-cli.md)
+- **Settings**
+  - [Settings reference](/settings/overview.md)
+  - [Performance tuning](/settings/performance-tuning.md)
+- **Help**
+  - [FAQ](/help/faq.md)
+  - [Troubleshooting](/help/troubleshooting.md)
+  - [Changelog](/help/changelog.md)
+- **Developers**
+  - [Hooks](/developers/hooks.md)
+  - [WP Cron functions](/developers/cron-functions.md)
+  - [Data reference](/developers/data-reference.md)

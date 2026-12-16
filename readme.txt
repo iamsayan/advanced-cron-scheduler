@@ -56,6 +56,14 @@ There you will find:
 * [Administration Guide](https://actionscheduler.org/admin/): guide to managing scheduled actions via the administration screen
 * [Guide to Background Processing at Scale](https://actionscheduler.org/perf/): instructions for running Action Scheduler at scale via the default WP Cron queue runner
 
+## Documentation
+
+* [Documentation home](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/README.md)
+* [Quick start](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/getting-started/quick-start.md)
+* [How it works](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/how-it-works/overview.md)
+* [Settings reference](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/settings/overview.md)
+* [FAQ](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/help/faq.md) and [Troubleshooting](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/help/troubleshooting.md)
+
 ## Support
 
 * Community support via the [support forums](https://wordpress.org/support/plugin/migrate-wp-cron-to-action-scheduler/) at WordPress.org.
@@ -77,12 +85,17 @@ Action Scheduler is developed and maintained by [Automattic](http://automattic.c
 4. Activate Advanced Cron Scheduler from your Plugins page.
 5. After activation go to 'Tools > Scheduled Actions' to see the tasks.
 6. Go to 'Settings > Advanced Scheduler' to change the plugin settings.
+7. Read the [quick start guide](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/getting-started/quick-start.md) for the next steps.
 
 == Frequently Asked Questions ==
 
 = How this plugin works? =
 
 To Avoid all limitations of WP Cron, this plugin automatically replaces all the Cron Events with Actions Scheduler Actions.
+
+= Where is the documentation? =
+
+Read the [documentation](https://github.com/iamsayan/advanced-cron-scheduler/blob/main/docs/README.md). It covers how the plugin works, every setting, performance tuning, troubleshooting and the developer hooks.
 
 = Who runs the events after migration? =
 
@@ -134,6 +147,7 @@ Release Date: 16th December, 2026
 * Fixed: On multisite, network deactivation moved the events back to WP Cron on the main site only, so the events of all other sites were lost. Network activation now migrates every site.
 * Fixed: Plugins deactivated in the same bulk action after this plugin left their events behind in WP Cron.
 * Fixed: Fatal error when two copies of the plugin were active at the same time.
+* Fixed: Negative numbers in the settings were saved as positive numbers instead of being removed.
 * Security: Notice dismiss requests are limited to administrators and to the known notices, so they can no longer write arbitrary options.
 * Security: Settings are now sanitized and validated before they are saved.
 * Security: Admin notices and the admin bar link are only shown to administrators.
@@ -141,6 +155,8 @@ Release Date: 16th December, 2026
 * Security: Plugin action links are now escaped.
 * Improved: The Timeout setting is now clearly in seconds, with a minimum of 60 seconds.
 * Improved: Notice texts are now translatable, and translations load on `init`.
+* Improved: Clearer help text for the "Enable Unique Actions" and "Data Retention Period" settings.
+* Added: Full documentation, linked from the settings page, the Plugins screen and the activation notice.
 * Added: Plugin options are removed when the plugin is deleted, on every site of a multisite network.
 * Updated: Action Scheduler library to v3.9.3.
 * Minimum PHP supported version is now 7.2.

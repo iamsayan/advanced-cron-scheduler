@@ -82,7 +82,7 @@ class Admin
 			'months'  => MONTH_IN_SECONDS,
 			'years'   => YEAR_IN_SECONDS,
 		];
-		$period        = absint( $this->get_settings( 'data_retention_period', 0 ) );
+		$period        = (int) $this->get_settings( 'data_retention_period', 0 );
 		$selected_unit = $this->get_settings( 'data_retention_unit', 'days' );
 
 		if ( $period > 0 && isset( $units[ $selected_unit ] ) ) {
@@ -134,7 +134,7 @@ class Admin
 	 * @return int
 	 */
 	private function get_int_setting( $key, $default_value ) {
-		$value = absint( $this->get_settings( $key, 0 ) );
+		$value = (int) $this->get_settings( $key, 0 );
 
 		return $value > 0 ? $value : $default_value;
 	}

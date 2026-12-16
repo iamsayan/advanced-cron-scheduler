@@ -11,6 +11,7 @@
 namespace ACSWP\Plugin\Base;
 
 use ACSWP\Plugin\Helpers\Hooker;
+use ACSWP\Plugin\Helpers\HelperFunctions;
 use ACSWP\Plugin\Base\BaseController;
 
 defined( 'ABSPATH' ) || exit;
@@ -21,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
 class AdminNotice extends BaseController
 {
 	use Hooker;
+	use HelperFunctions;
 	
 	/**
 	 * Register functions.
@@ -45,6 +47,13 @@ class AdminNotice extends BaseController
 				<p><strong><?php
 				/* translators: %s: Plugin Name */ 
 				printf( wp_kses_post( __( 'Thanks for installing %1$s v%2$s plugin. Click <a href="%3$s">here</a> to view Action Scheduler tasks.', 'migrate-wp-cron-to-action-scheduler' ) ), 'Advanced Cron Scheduler', esc_html( ACSWP_VERSION ), esc_url( admin_url( 'tools.php?page=action-scheduler' ) ) ); ?></strong></p>
+				<p><?php
+				printf(
+					/* translators: %s: Link to the quick start guide. */
+					esc_html__( 'New to the plugin? Read the %s.', 'migrate-wp-cron-to-action-scheduler' ),
+					'<a href="' . esc_url( $this->docs_url( 'getting-started/quick-start.md' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'quick start guide', 'migrate-wp-cron-to-action-scheduler' ) . '</a>'
+				);
+				?></p>
 			</div> <?php
 		    delete_transient( 'acswp-show-notice-on-activation' );
 		}
