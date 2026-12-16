@@ -36,6 +36,12 @@
 // If this file is called directly, abort!!!
 defined( 'ABSPATH' ) || exit;
 
+// Another copy of the plugin (for example a GitHub build in a second folder)
+// is already loaded: stop here instead of a "Cannot declare class" fatal error.
+if ( class_exists( 'ACSWP', false ) ) {
+	return;
+}
+
 /**
  * ACSWP class.
  *
@@ -210,15 +216,15 @@ final class ACSWP {
 	private function instantiate() {
 		// Activation hook.
 		register_activation_hook( ACSWP_FILE, 
-			function () {
-				ACSWP\Plugin\Base\Activate::activate();
+			function ( $network_wide = false ) {
+				ACSWP\Plugin\Base\Activate::activate( $network_wide );
 			} 
 		);
 
 		// Deactivation hook.
 		register_deactivation_hook( ACSWP_FILE, 
-			function () {
-				ACSWP\Plugin\Base\Deactivate::deactivate();
+			function ( $network_wide = false ) {
+				ACSWP\Plugin\Base\Deactivate::deactivate( $network_wide );
 			} 
 		);
 

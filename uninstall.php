@@ -24,8 +24,20 @@ $acswp_options = [
 	'acswp_plugin_dismissed_time_donate',
 ];
 
-foreach ( $acswp_options as $acswp_option ) {
-	delete_option( $acswp_option );
-}
+$acswp_site_ids = is_multisite() ? get_sites( [ 'fields' => 'ids', 'number' => 0 ] ) : [ 0 ];
 
-delete_transient( 'acswp-show-notice-on-activation' );
+foreach ( $acswp_site_ids as $acswp_site_id ) {
+	if ( $acswp_site_id ) {
+		switch_to_blog( $acswp_site_id );
+	}
+
+	foreach ( $acswp_options as $acswp_option ) {
+		delete_option( $acswp_option );
+	}
+
+	delete_transient( 'acswp-show-notice-on-activation' );
+
+	if ( $acswp_site_id ) {
+		restore_current_blog();
+	}
+}

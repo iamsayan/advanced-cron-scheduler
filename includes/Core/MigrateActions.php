@@ -27,8 +27,59 @@ class MigrateActions
 	 * Register functions.
 	 */
 	public function register() {
-        $this->action( 'acswp/plugin_activate', 'migrate_old_crons' );
-        $this->action( 'acswp/plugin_deactivate', 'regenerate_crons' );
+        $this->action( 'acswp/plugin_activate', 'on_activate', 10, 1 );
+        $this->action( 'acswp/plugin_deactivate', 'on_deactivate', 10, 1 );
+	}
+
+	/**
+	 * Plugin activated: migrate WP Cron events.
+	 *
+	 * On a network activation every site is migrated (except on large
+	 * networks, where the events simply keep running in WP Cron).
+	 *
+	 * @param bool $network_wide Whether the plugin is network activated.
+	 */
+	public function on_activate( $network_wide = false ) {
+		if ( is_multisite() && $network_wide ) {
+			if ( wp_is_large_network() ) {
+				return;
+			}
+
+			$this->for_each_site(
+				function () {
+					$this->ensure_tables();
+					$this->migrate_old_crons();
+				}
+			);
+
+			return;
+		}
+
+		$this->migrate_old_crons();
+	}
+
+	/**
+	 * Plugin deactivated: move the events back to WP Cron.
+	 *
+	 * On a network deactivation every site is handled, otherwise the events of
+	 * all other sites would stay in Action Scheduler and never run again.
+	 *
+	 * @param bool $network_wide Whether the plugin is network deactivated.
+	 */
+	public function on_deactivate( $network_wide = false ) {
+		if ( is_multisite() && $network_wide ) {
+			$this->for_each_site(
+				function () {
+					if ( $this->tables_exist() ) {
+						$this->regenerate_crons();
+					}
+				}
+			);
+
+			return;
+		}
+
+		$this->regenerate_crons();
 	}
 
 	/**
@@ -67,7 +118,13 @@ class MigrateActions
 						continue;
 					}
 
-					$args = (array) $info['args'];
+					// Action Scheduler stores arguments as JSON: keep events with
+					// object or very long arguments in WP Cron, where they still run.
+					if ( ! $this->can_store_args( $info['args'] ) ) {
+						continue;
+					}
+
+					$args = $info['args'];
 
 					if ( ! empty( $info['schedule'] ) && ! empty( $info['interval'] ) ) {
 						// Recurring event.
@@ -175,6 +232,67 @@ class MigrateActions
 				$this->cancel_scheduled_action( $action_id );
 			}
 		}
+	}
+
+	/**
+	 * Run a callback for every site of the network.
+	 *
+	 * @param callable $callback Callback.
+	 */
+	private function for_each_site( $callback ) {
+		$site_ids = get_sites(
+			[
+				'fields' => 'ids',
+				'number' => 0,
+			]
+		);
+
+		foreach ( $site_ids as $site_id ) {
+			switch_to_blog( $site_id );
+			$callback();
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * Create the Action Scheduler tables of the current site if needed.
+	 */
+	private function ensure_tables() {
+		if ( ! $this->is_as_ready() || ! ( \ActionScheduler::store() instanceof \ActionScheduler_DBStore ) ) {
+			return;
+		}
+
+		( new \ActionScheduler_StoreSchema() )->register_tables();
+		( new \ActionScheduler_LoggerSchema() )->register_tables();
+	}
+
+	/**
+	 * Whether the Action Scheduler tables exist on the current site.
+	 *
+	 * @return bool
+	 */
+	private function tables_exist() {
+		global $wpdb;
+
+		if ( ! $this->is_as_ready() ) {
+			return false;
+		}
+
+		if ( ! ( \ActionScheduler::store() instanceof \ActionScheduler_DBStore ) ) {
+			return true;
+		}
+
+		$table = $wpdb->prefix . 'actionscheduler_actions';
+		$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+
+		if ( $found !== $table ) {
+			return false;
+		}
+
+		// Point the store at this site's tables.
+		( new \ActionScheduler_StoreSchema() )->register_tables();
+
+		return true;
 	}
 
 	/**

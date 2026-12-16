@@ -34,7 +34,9 @@ Think of it like an extension to `do_action()` which adds the ability to delay a
 * On activation, every WP Cron event (except protected core hooks such as update checks) is moved to Action Scheduler, in the `mwpcac` group.
 * After that, `wp_schedule_event()`, `wp_schedule_single_event()`, `wp_next_scheduled()`, `wp_unschedule_event()`, `wp_clear_scheduled_hook()` and `wp_unschedule_hook()` work on Action Scheduler actions.
 * Action Scheduler's queue runner runs the events, so every run is logged under **Tools > Scheduled Actions**.
+* Events with object arguments or arguments longer than 8000 characters stay in WP Cron, because Action Scheduler stores arguments as JSON. WP Cron functions still find, unschedule and clear them.
 * On deactivation, all pending actions of the `mwpcac` group are moved back to WP Cron.
+* Multisite: network activation migrates every site (except on large networks, where events keep running in WP Cron), and network deactivation moves every site's events back.
 
 ## Settings
 

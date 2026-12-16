@@ -70,6 +70,47 @@ trait Scheduler
 	}
 
 	/**
+	 * Whether Action Scheduler can store these event arguments without
+	 * changing them.
+	 *
+	 * Action Scheduler saves arguments as JSON (WP Cron uses PHP serialize), so
+	 * objects would come back as arrays and break the callback, and arguments
+	 * longer than 8000 characters are rejected. Such events stay in WP Cron.
+	 *
+	 * @param mixed $args Event arguments.
+	 * @return bool
+	 */
+	protected function can_store_args( $args ) {
+		if ( ! is_array( $args ) || ! $this->is_json_safe( $args ) ) {
+			return false;
+		}
+
+		$json = \wp_json_encode( $args );
+
+		return false !== $json && strlen( $json ) <= 8000;
+	}
+
+	/**
+	 * Whether a value only holds scalars, null and arrays.
+	 *
+	 * @param mixed $value Value to check.
+	 * @return bool
+	 */
+	private function is_json_safe( $value ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $item ) {
+				if ( ! $this->is_json_safe( $item ) ) {
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		return null === $value || is_scalar( $value );
+	}
+
+	/**
 	 * Cancel pending actions of this plugin's group.
 	 *
 	 * @param  string     $hook Action Hook.
@@ -184,7 +225,7 @@ trait Scheduler
 		$actions = $this->get_next_actions( [
 			'hook' => $hook,
 			'args' => $args,
-			'date' => gmdate( 'U', $timestamp ),
+			'date' => (int) $timestamp,
 		] );
 
 		return $actions;

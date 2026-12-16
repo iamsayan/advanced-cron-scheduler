@@ -74,6 +74,8 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 - Plugin hooks use the `acswp/` prefix through `Hooker::do_action()` / `Hooker::do_filter()`. Document new public filters in `README.md`.
 - Use the Action Scheduler API (`as_*` functions, `ActionScheduler::store()`), not raw SQL on its tables. Keep the `mwpcac` group name: existing sites depend on it.
 - Never remove a WP Cron event before the matching Action Scheduler action is stored, and never cancel actions before WP Cron is saved: events must not be lost or run twice.
+- In the `pre_*` cron filters, return `null` when this plugin does not handle the event (protected hook, Action Scheduler not ready, event not in Action Scheduler) so WordPress core uses WP Cron. Only events whose arguments pass `Scheduler::can_store_args()` (scalars/arrays, JSON ≤ 8000 chars) may go to Action Scheduler.
+- Multisite: activation/deactivation receive `$network_wide`; network-wide work must run for every site (`MigrateActions::for_each_site()`).
 - Do not add hooks to `get_protected_hooks()` lightly: existing sites already have those events in Action Scheduler.
 
 ## Updating Action Scheduler

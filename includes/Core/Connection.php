@@ -44,8 +44,9 @@ class Connection
 		$this->filter( 'pre_unschedule_hook', 'pre_unschedule_hook', 10, 2 );
 		$this->filter( 'pre_clear_scheduled_hook', 'pre_clear_scheduled_hook', 10, 3 );
 		$this->filter( 'pre_get_scheduled_event', 'pre_get_scheduled_event', 10, 4 );
-        $this->action( 'action_scheduler_init', 'register_crons' ); 
-        $this->action( 'shutdown', 'clear_crons' ); 
+        $this->action( 'action_scheduler_init', 'register_crons' );
+        // Runs after MigrateActions::regenerate_crons() (priority 10).
+        $this->action( 'acswp/plugin_deactivate', 'disconnect', 20 );
 	}
 
 	/**
@@ -69,10 +70,9 @@ class Connection
     		return $pre;
     	}
 
-        /**
-         * Filter to exclude a hook from inclusion in Action Scheduler.
-         */
-        if ( in_array( $event->hook, $this->get_protected_hooks() ) ) {
+        // Protected hooks, and events Action Scheduler cannot store safely
+        // (object arguments, very long arguments), stay in WP Cron.
+        if ( ! $this->is_managed( $event->hook, $event->args ) ) {
             return null;
         }
 
@@ -80,48 +80,36 @@ class Connection
             // Action Scheduler is not ready yet: remember the event and schedule
             // it on `action_scheduler_init`. Key by hook, arguments and schedule
             // so that events sharing a hook do not overwrite each other.
-            $key = md5( serialize( [ $event->hook, $event->args, $event->schedule, false === $event->schedule ? $event->timestamp : 0 ] ) ); // PHPCS:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
-            $this->events[ $key ] = $event;
+            $key = 'schedule_' . md5( serialize( [ $event->hook, $event->args, $event->schedule, false === $event->schedule ? $event->timestamp : 0 ] ) ); // PHPCS:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+            $this->events[ $key ] = [ 'schedule', $event ];
 
     		return false;
     	}
+
+        $timestamp = (int) $event->timestamp;
         
         if ( $event->schedule === false ) {
             // Search ten minute range to test for duplicate events.
-    	    if ( $event->timestamp < time() + 10 * MINUTE_IN_SECONDS ) {
+    	    if ( $timestamp < time() + 10 * MINUTE_IN_SECONDS ) {
     	    	$min_timestamp = 0;
     	    } else {
-    	    	$min_timestamp = $event->timestamp - 10 * MINUTE_IN_SECONDS;
+    	    	$min_timestamp = $timestamp - 10 * MINUTE_IN_SECONDS;
     	    }
     
-    	    if ( $event->timestamp < time() ) {
+    	    if ( $timestamp < time() ) {
     	    	$max_timestamp = time() + 10 * MINUTE_IN_SECONDS;
     	    } else {
-    	    	$max_timestamp = $event->timestamp + 10 * MINUTE_IN_SECONDS;
+    	    	$max_timestamp = $timestamp + 10 * MINUTE_IN_SECONDS;
     	    }
     
             /**
-             * Check for a duplicated event.
+             * Check for a duplicated event, like WordPress core does.
              *
              * Don't schedule an event if there's already an identical event
-             * within 10 minutes.
-             *
-             * When scheduling events within ten minutes of the current time,
-             * all past identical events are considered duplicates.
-             *
-             * When scheduling an event with a past timestamp (ie, before the
-             * current time) all events scheduled within the next ten minutes
-             * are considered duplicates.
+             * within 10 minutes. Every pending action in the window counts,
+             * not only the next one.
              */
-            $next_timestamp = $this->get_next_action( $event->hook, $event->args );
-            $duplicate = false;
-            if ( $next_timestamp !== false ) {
-                if ( ( $next_timestamp > $min_timestamp ) && ( $next_timestamp < $max_timestamp ) ) {
-                    $duplicate = true;
-                }
-            }
-    
-            if ( $duplicate ) {
+            if ( $this->has_action_between( $event->hook, $event->args, $min_timestamp, $max_timestamp ) ) {
                 return false;
             }
     
@@ -133,33 +121,27 @@ class Connection
                 return false;
             }
 
-            return (bool) $this->set_single_action( $event->timestamp, $event->hook, $event->args );
-        } else {
-            if ( $this->has_next_action( $event->hook, $event->args ) ) {
-                return false;
-            }
-
-            /** This filter is documented in wordpress/wp-includes/cron.php */
-    	    $event = apply_filters( 'schedule_event', $event );
-
-            // A plugin has cancelled the event, or the schedule has no valid interval.
-            if ( ! $event || empty( $event->interval ) || (int) $event->interval <= 0 ) {
-                return false;
-            }
-    
-            return (bool) $this->set_recurring_action( $event->timestamp, (int) $event->interval, $event->hook, $event->args );
+            return (bool) $this->set_single_action( (int) $event->timestamp, $event->hook, $event->args );
         }
+
+        // A recurring event with the same hook and arguments already exists.
+        if ( $this->has_recurring_action( $event->hook, $event->args ) ) {
+            return false;
+        }
+
+        /** This filter is documented in wordpress/wp-includes/cron.php */
+        $event = apply_filters( 'schedule_event', $event );
+
+        // A plugin has cancelled the event, or the schedule has no valid interval.
+        if ( ! $event || empty( $event->interval ) || (int) $event->interval <= 0 ) {
+            return false;
+        }
+
+        return (bool) $this->set_recurring_action( (int) $event->timestamp, (int) $event->interval, $event->hook, $event->args );
     }
 
     /**
      * Reschedules a recurring event.
-     *
-     * Note: The Action Scheduler reschedule behaviour is intentionally different to WordPress's.
-     * To avoid drift of cron schedules, Action Scheduler adds the interval to the next scheduled
-     * run time without checking if this time is in the past.
-     *
-     * To ensure the next run time is in the future, it is recommended you delete and reschedule
-     * a job.
      *
      * @param null|bool $pre   Value to return instead. Default null to continue adding the event.
      * @param stdClass  $event {
@@ -171,7 +153,7 @@ class Connection
      *     @type array        $args      Array containing each separate argument to pass to the hook's callback function.
      *     @type int          $interval  The interval time in seconds for the schedule. Only present for recurring events.
      * }
-     * @return bool True if event successfully rescheduled. False for failure.
+     * @return null|bool True if event successfully rescheduled. False for failure.
      */
     public function pre_reschedule_event( $pre, $event ) {
         // Allow other filters to do their thing.
@@ -179,16 +161,10 @@ class Connection
             return $pre;
         }
 
-        /**
-         * Filter to exclude a hook from inclusion in Action Scheduler.
-         */
-        if ( in_array( $event->hook, $this->get_protected_hooks() ) ) {
+        if ( ! $this->is_managed( $event->hook, $event->args ) || ! $this->is_as_initialized() ) {
+            // WordPress core handles it; wp_schedule_event() comes back here.
             return null;
         }
-
-        if ( ! $this->is_as_initialized() ) {
-    		return false;
-    	}
 
         $interval = isset( $event->interval ) ? (int) $event->interval : 0;
         if ( $interval <= 0 ) {
@@ -197,14 +173,15 @@ class Connection
 
         $job = $this->get_next_action_by_data( $event->hook, $event->args, $event->timestamp );
     
+        // Not in Action Scheduler: let WordPress core reschedule it.
         if ( empty( $job ) ) {
-            return false;
+            return null;
         }
 
         $this->cancel_scheduled_action( $job[0] );
 
         $now = time();
-        $timestamp = $event->timestamp;
+        $timestamp = (int) $event->timestamp;
 
         if ( $timestamp >= $now ) {
             $timestamp = $now + $interval;
@@ -212,20 +189,17 @@ class Connection
             $timestamp = $now + ( $interval - ( ( $now - $timestamp ) % $interval ) );
         }
      
-        return \wp_schedule_event( $timestamp, $event->schedule, $event->hook, $event->args );
+        return (bool) \wp_schedule_event( $timestamp, $event->schedule, $event->hook, $event->args );
     }
     
     /**
      * Unschedule a previously scheduled event.
      *
-     * The $timestamp and $hook parameters are required so that the event can be
-     * identified.
-     *
      * @param null|bool $pre       Value to return instead. Default null to continue unscheduling the event.
      * @param int       $timestamp Timestamp for when to run the event.
      * @param string    $hook      Action hook, the execution of which will be unscheduled.
      * @param array     $args      Arguments to pass to the hook's callback function.
-     * @return bool True if event successfully unscheduled. False for failure.
+     * @return null|bool True if event successfully unscheduled. False for failure.
      */
     public function pre_unschedule_event( $pre, $timestamp, $hook, $args ) {
         // Allow other filters to do their thing.
@@ -233,97 +207,84 @@ class Connection
     		return $pre;
     	}
 
-    	/**
-         * Filter to exclude a hook from inclusion in Action Scheduler.
-         */
-        if ( in_array( $hook, $this->get_protected_hooks() ) ) {
+        if ( in_array( $hook, $this->get_protected_hooks(), true ) ) {
             return null;
         }
 
         if ( ! $this->is_as_initialized() ) {
-    		return false;
-    	}
+            // Cancel the Action Scheduler copy once it is ready; WordPress core
+            // removes any WP Cron copy now.
+            $this->events[] = [ 'unschedule_event', [ $timestamp, $hook, $args ] ];
+
+            return null;
+        }
     
         $job = $this->get_next_action_by_data( $hook, $args, $timestamp );
     
         if ( ! empty( $job ) ) {
             $this->cancel_scheduled_action( $job[0] );
+            $this->remove_wp_cron_events( $hook, $args, $timestamp );
+
+            return true;
         }
-    
-    	return true;
+
+        // Not in Action Scheduler: the event may still be in WP Cron.
+    	return null;
     }
     
     /**
-     * Unschedules all events attached to the hook.
+     * Unschedules all events attached to the hook, whatever their arguments.
      *
-     * Can be useful for plugins when deactivating to clean up the cron queue.
-     *
-     * Warning: This function may return Boolean FALSE, but may also return a non-Boolean
-     * value which evaluates to FALSE. For information about casting to booleans see the
-     * {@link https://php.net/manual/en/language.types.boolean.php PHP documentation}. Use
-     * the `===` operator for testing the return value of this function.
-     *
-     * @param null|array $pre  Value to return instead. Default null to continue unscheduling the hook.
-     * @param string     $hook Action hook, the execution of which will be unscheduled.
-     * @return bool On success an integer indicating number of events unscheduled (0 indicates no
-     *              events were registered on the hook), false if unscheduling fails.
+     * @param null|int|false $pre  Value to return instead. Default null to continue unscheduling the hook.
+     * @param string         $hook Action hook, the execution of which will be unscheduled.
+     * @return null|int Number of events unscheduled.
      */
     public function pre_unschedule_hook( $pre, $hook ) {
         // Allow other filters to do their thing.
     	if ( $pre !== null ) {
     		return $pre;
     	}
-    
-    	/**
-         * Filter to exclude a hook from inclusion in Action Scheduler.
-         */
-        if ( in_array( $hook, $this->get_protected_hooks() ) ) {
+
+        if ( in_array( $hook, $this->get_protected_hooks(), true ) ) {
             return null;
         }
 
         if ( ! $this->is_as_initialized() ) {
-    		return false;
-    	}
+            $this->events[] = [ 'unschedule_hook', [ $hook ] ];
+
+            return null;
+        }
     
-    	// Like wp_unschedule_hook(): remove every event of the hook, whatever its arguments.
-    	return $this->cancel_actions( $hook, null );
+    	return $this->cancel_actions( $hook, null ) + $this->remove_wp_cron_events( $hook, null );
     }
     
     /**
      * Unschedules all events attached to the hook with the specified arguments.
      *
-     * Warning: This function may return Boolean FALSE, but may also return a non-Boolean
-     * value which evaluates to FALSE. For information about casting to booleans see the
-     * {@link https://php.net/manual/en/language.types.boolean.php PHP documentation}. Use
-     * the `===` operator for testing the return value of this function.
-     *
-     * @param null|array $pre  Value to return instead. Default null to continue unscheduling the event.
-     * @param string     $hook Action hook, the execution of which will be unscheduled.
-     * @param array|null $args Arguments to pass to the hook's callback function, null to clear all
-     *                         events regardless of arugments.
-     * @return bool      On success an integer indicating number of events unscheduled (0 indicates no
-     *                   events were registered with the hook and arguments combination), false if
-     *                   unscheduling one or more events fail.
-    */
+     * @param null|int|false $pre  Value to return instead. Default null to continue unscheduling the event.
+     * @param string         $hook Action hook, the execution of which will be unscheduled.
+     * @param array          $args Arguments to pass to the hook's callback function.
+     * @return null|int Number of events unscheduled.
+     */
     public function pre_clear_scheduled_hook( $pre, $hook, $args ) {
     	// Allow other filters to do their thing.
     	if ( $pre !== null ) {
     		return $pre;
     	}
 
-    	/**
-         * Filter to exclude a hook from inclusion in Action Scheduler.
-         */
-        if ( in_array( $hook, $this->get_protected_hooks() ) ) {
+        if ( in_array( $hook, $this->get_protected_hooks(), true ) ) {
             return null;
         }
 
+        $args = is_array( $args ) ? $args : [];
+
         if ( ! $this->is_as_initialized() ) {
-    		return false;
-    	}
-    
-    	// Like wp_clear_scheduled_hook(): only events with exactly these arguments.
-    	return $this->cancel_actions( $hook, is_array( $args ) ? $args : [] );
+            $this->events[] = [ 'clear', [ $hook, $args ] ];
+
+            return null;
+        }
+
+    	return $this->cancel_actions( $hook, $args ) + $this->remove_wp_cron_events( $hook, $args );
     }
     
     /**
@@ -335,10 +296,9 @@ class Connection
      * @param null|bool $pre       Value to return instead. Default null to continue retrieving the event.
      * @param string    $hook      Action hook of the event.
      * @param array     $args      Array containing each separate argument to pass to the hook's callback function.
-     *                             Although not passed to a callback, these arguments are used to uniquely identify the
-     *                             event.
      * @param int|null  $timestamp Unix timestamp (UTC) of the event. Null to retrieve next scheduled event.
-     * @return bool|object The event object. False if the event does not exist.
+     * @return null|false|object The event object. False if the event does not exist. Null to let
+     *                           WordPress core look in WP Cron.
      */
     public function pre_get_scheduled_event( $pre, $hook, $args, $timestamp ) {
         // Allow other filters to do their thing.
@@ -346,16 +306,9 @@ class Connection
     		return $pre;
     	}
 
-        /**
-         * Filter to exclude a hook from inclusion in Action Scheduler.
-         */
-        if ( in_array( $hook, $this->get_protected_hooks() ) ) {
+        if ( in_array( $hook, $this->get_protected_hooks(), true ) || ! $this->is_as_initialized() ) {
             return null;
         }
-
-        if ( ! $this->is_as_initialized() ) {
-    		return false;
-    	}
     
         if ( null !== $timestamp && ! is_numeric( $timestamp ) ) {
             return false;
@@ -365,10 +318,6 @@ class Connection
 
         if ( ! $timestamp ) {
             $next = $this->get_next_action( $hook, $args );
-
-            if ( false === $next || null === $next ) {
-                return false;
-            }
 
             if ( true === $next ) {
                 // The action is running right now. Report it as scheduled, so code
@@ -380,26 +329,29 @@ class Connection
                     'status' => \ActionScheduler_Store::STATUS_RUNNING,
                 ] );
 
-                if ( empty( $running ) ) {
-                    return false;
+                if ( ! empty( $running ) ) {
+                    $action_id = (int) $running[0];
+                    $timestamp = $this->get_action_timestamp( $action_id );
+                    if ( ! $timestamp ) {
+                        $timestamp = time();
+                    }
                 }
-
-                $action_id = (int) $running[0];
-                $timestamp = $this->get_action_timestamp( $action_id );
-                if ( ! $timestamp ) {
-                    $timestamp = time();
-                }
-            } else {
+            } elseif ( is_numeric( $next ) && $next > 0 ) {
                 $timestamp = (int) $next;
+            }
+
+            // Nothing in Action Scheduler: let WordPress core check WP Cron.
+            if ( ! $timestamp ) {
+                return null;
             }
         }
 
         if ( ! $action_id ) {
             $action = $this->get_next_action_by_data( $hook, $args, $timestamp );
 
-            // No action at this timestamp: the event does not exist.
+            // No action at this timestamp: let WordPress core check WP Cron.
             if ( empty( $action ) ) {
-                return false;
+                return null;
             }
 
             $action_id = (int) $action[0];
@@ -424,6 +376,117 @@ class Connection
     }
 
     /**
+     * Whether this plugin should store the event in Action Scheduler.
+     *
+     * @param string $hook Action hook.
+     * @param mixed  $args Event arguments.
+     * @return bool
+     */
+    private function is_managed( $hook, $args ) {
+        return ! in_array( $hook, $this->get_protected_hooks(), true ) && $this->can_store_args( $args );
+    }
+
+    /**
+     * Whether a pending action with this hook and arguments is scheduled
+     * between two timestamps (both exclusive).
+     *
+     * @param string $hook Action hook.
+     * @param array  $args Arguments.
+     * @param int    $min  Lower timestamp.
+     * @param int    $max  Upper timestamp.
+     * @return bool
+     */
+    private function has_action_between( $hook, $args, $min, $max ) {
+        $ids = $this->get_next_actions( [
+            'hook'         => $hook,
+            'args'         => $args,
+            'date'         => (int) $min,
+            'date_compare' => '>',
+        ] );
+
+        if ( empty( $ids ) ) {
+            return false;
+        }
+
+        $next = $this->get_action_timestamp( (int) $ids[0] );
+
+        return false !== $next && $next < $max;
+    }
+
+    /**
+     * Whether a pending or running recurring action with this hook and
+     * arguments exists. Single actions with the same data do not block a new
+     * recurring event, like in WordPress core.
+     *
+     * @param string $hook Action hook.
+     * @param array  $args Arguments.
+     * @return bool
+     */
+    private function has_recurring_action( $hook, $args ) {
+        $ids = $this->get_next_actions( [
+            'hook'     => $hook,
+            'args'     => $args,
+            'status'   => [ \ActionScheduler_Store::STATUS_PENDING, \ActionScheduler_Store::STATUS_RUNNING ],
+            'per_page' => -1,
+            'orderby'  => 'none',
+        ] );
+
+        foreach ( (array) $ids as $action_id ) {
+            $schedule = $this->get_schedule( $action_id );
+            if ( $schedule && $schedule->is_recurring() ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Remove events of a hook that are still stored in WP Cron (for example
+     * events that were added before the plugin was active).
+     *
+     * @param string     $hook      Action hook.
+     * @param array|null $args      Arguments to match, or null for any arguments.
+     * @param int|null   $timestamp Timestamp to match, or null for any time.
+     * @return int Number of removed events.
+     */
+    private function remove_wp_cron_events( $hook, $args = null, $timestamp = null ) {
+        $crons = _get_cron_array();
+        if ( empty( $crons ) || ! is_array( $crons ) ) {
+            return 0;
+        }
+
+        $key   = null === $args ? null : md5( serialize( $args ) ); // PHPCS:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+        $count = 0;
+
+        foreach ( $crons as $time => $hooks ) {
+            if ( ( null !== $timestamp && (int) $time !== (int) $timestamp ) || empty( $hooks[ $hook ] ) ) {
+                continue;
+            }
+
+            foreach ( array_keys( $hooks[ $hook ] ) as $event_key ) {
+                if ( null === $key || $key === $event_key ) {
+                    unset( $crons[ $time ][ $hook ][ $event_key ] );
+                    ++$count;
+                }
+            }
+
+            if ( empty( $crons[ $time ][ $hook ] ) ) {
+                unset( $crons[ $time ][ $hook ] );
+            }
+            if ( empty( $crons[ $time ] ) ) {
+                unset( $crons[ $time ] );
+            }
+        }
+
+        if ( $count > 0 ) {
+            _set_cron_array( $crons );
+        }
+
+        return $count;
+    }
+
+    /**
      * Get the scheduled timestamp of an action.
      *
      * @param int $action_id Action ID.
@@ -441,27 +504,52 @@ class Connection
     }
 
     /**
-     * Register scheduled events which are called before init hook.
+     * Replay the cron calls made before Action Scheduler was ready, in order.
      */
     public function register_crons() {
         $events       = $this->events;
         $this->events = [];
 
-        foreach ( $events as $event ) {
-            if ( false === $event->schedule ) {
-                // Single events need wp_schedule_single_event(): wp_schedule_event()
-                // rejects a `false` schedule, so these events used to be lost.
-                \wp_schedule_single_event( $event->timestamp, $event->hook, $event->args );
-            } else {
-                \wp_schedule_event( $event->timestamp, $event->schedule, $event->hook, $event->args );
+        foreach ( $events as $item ) {
+            list( $type, $data ) = $item;
+
+            switch ( $type ) {
+                case 'schedule':
+                    if ( false === $data->schedule ) {
+                        // Single events need wp_schedule_single_event(): wp_schedule_event()
+                        // rejects a `false` schedule.
+                        \wp_schedule_single_event( $data->timestamp, $data->hook, $data->args );
+                    } else {
+                        \wp_schedule_event( $data->timestamp, $data->schedule, $data->hook, $data->args );
+                    }
+                    break;
+                case 'unschedule_event':
+                    \wp_unschedule_event( $data[0], $data[1], $data[2] );
+                    break;
+                case 'clear':
+                    \wp_clear_scheduled_hook( $data[0], $data[1] );
+                    break;
+                case 'unschedule_hook':
+                    \wp_unschedule_hook( $data[0] );
+                    break;
             }
         }
     }
 
     /**
-     * Clean crons
+     * Stop sending cron calls to Action Scheduler for the rest of the request
+     * once the plugin is being deactivated and the events were moved back to
+     * WP Cron. Otherwise plugins deactivated in the same request (bulk
+     * deactivate) would clear their events in Action Scheduler only, leaving
+     * the WP Cron copies behind.
      */
-    public function clear_crons() {
+    public function disconnect() {
+        $this->remove_filter( 'pre_schedule_event', 'pre_schedule_event' );
+        $this->remove_filter( 'pre_reschedule_event', 'pre_reschedule_event' );
+        $this->remove_filter( 'pre_unschedule_event', 'pre_unschedule_event' );
+        $this->remove_filter( 'pre_unschedule_hook', 'pre_unschedule_hook' );
+        $this->remove_filter( 'pre_clear_scheduled_hook', 'pre_clear_scheduled_hook' );
+        $this->remove_filter( 'pre_get_scheduled_event', 'pre_get_scheduled_event' );
         $this->events = [];
     }
 }
