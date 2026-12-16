@@ -38,7 +38,9 @@ defined( 'ABSPATH' ) || exit;
 
 // Another copy of the plugin (for example a GitHub build in a second folder)
 // is already loaded: stop here instead of a "Cannot declare class" fatal error.
-if ( class_exists( 'ACSWP', false ) ) {
+// Do not test class_exists( 'ACSWP' ): PHP declares the class below when it
+// compiles this file, before this line runs, so that test is always true.
+if ( defined( 'ACSWP_FILE' ) ) {
 	return;
 }
 
