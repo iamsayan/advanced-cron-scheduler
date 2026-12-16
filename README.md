@@ -105,7 +105,7 @@ Action Scheduler is developed and maintained by [Automattic](http://automattic.c
 * `composer install` – install Action Scheduler into `vendor/` (the `vendor/` folder is committed because WordPress.org needs it).
 * `composer build` – rebuild the autoloader and the translation template (needs WP-CLI).
 * Releases are published to WordPress.org by the GitHub Action in `.github/workflows/deploy.yml` when a GitHub release is published.
-* New Action Scheduler versions are picked up automatically: `.github/workflows/update-action-scheduler.yml` updates the library, the version and the changelogs, runs the tests, and releases (or opens a pull request when a review is needed).
+* New Action Scheduler and WordPress versions are picked up automatically: `.github/workflows/auto-update.yml` updates the library, "Tested up to", the requirements, the version and the changelogs, runs the tests, and releases (or opens a pull request when a review is needed).
 * Integration tests are in `tests/integration/` and run on every push (`.github/workflows/tests.yml`).
 * See [AGENTS.md](AGENTS.md) for the rules to keep code, changelogs, readme files and docs in sync.
 * Check the docs links with `python3 .github/scripts/check-docs-links.py`.

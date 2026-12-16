@@ -1,12 +1,17 @@
-name: Update Action Scheduler
+name: Automatic updates
 
-# Checks every day for a new Action Scheduler release. When there is one, it
-# updates vendor/, bumps the plugin version, writes the changelogs and readmes
-# (.github/scripts/update-action-scheduler.py), runs the tests, and then:
+# Checks every day for:
 #
-# * releases and deploys to WordPress.org automatically when that is safe: a
-#   minor or patch Action Scheduler update that keeps the WordPress and PHP
-#   requirements, on top of an already released plugin version;
+# * a new Action Scheduler release (https://github.com/woocommerce/action-scheduler/releases);
+# * a new WordPress version, newer than "Tested up to" in readme.txt.
+#
+# When there is one (or both), it updates vendor/ with Composer, bumps the
+# plugin version and writes the changelogs, readmes, "Tested up to" and any
+# raised WordPress or PHP requirement (.github/scripts/prepare-release.py),
+# runs the tests (on the minimum WordPress and PHP and on the newest WordPress),
+# and then:
+#
+# * releases and deploys to WordPress.org automatically when that is safe;
 # * otherwise, or when the tests fail, opens a pull request for review.
 
 on:
@@ -14,7 +19,7 @@ on:
     - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
-      version:
+      as_version:
         description: Action Scheduler version, for example 4.2.1. Empty for the latest release.
         type: string
         required: false
@@ -28,18 +33,20 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: update-action-scheduler
+  group: auto-update
   cancel-in-progress: false
 
 jobs:
   update:
-    name: Update the library
+    name: Look for updates
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.check.outputs.changed }}
-      old: ${{ steps.check.outputs.old }}
-      new: ${{ steps.check.outputs.new }}
+      as_old: ${{ steps.check.outputs.as_old }}
+      as_new: ${{ steps.check.outputs.as_new }}
+      wp_new: ${{ steps.check.outputs.wp_new }}
       branch: ${{ steps.check.outputs.branch }}
+      title: ${{ steps.check.outputs.title }}
       mode: ${{ steps.prepare.outputs.mode }}
       version: ${{ steps.prepare.outputs.version }}
       reason: ${{ steps.prepare.outputs.reason }}
@@ -50,65 +57,99 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Look for a new version
+      - name: Look for new versions
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_AS_VERSION: ${{ inputs.as_version }}
         run: |
-          NEW="${INPUT_VERSION:-$(gh api repos/woocommerce/action-scheduler/releases/latest --jq .tag_name)}"
-          NEW="${NEW#v}"
-          OLD=$(jq -r '.packages[] | select(.name == "woocommerce/action-scheduler") | .version' composer.lock)
-          OLD="${OLD#v}"
-          echo "Bundled: $OLD | Available: $NEW"
+          newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$2" ]; }
 
-          if ! [[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Unexpected Action Scheduler version: $NEW"
+          # Action Scheduler.
+          AS_NEW="${INPUT_AS_VERSION:-$(gh api repos/woocommerce/action-scheduler/releases/latest --jq .tag_name)}"
+          AS_NEW="${AS_NEW#v}"
+          AS_OLD=$(jq -r '.packages[] | select(.name == "woocommerce/action-scheduler") | .version' composer.lock)
+          AS_OLD="${AS_OLD#v}"
+          if ! [[ "$AS_NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected Action Scheduler version: $AS_NEW"
             exit 1
           fi
+          newer "$AS_OLD" "$AS_NEW" || AS_NEW=""
 
-          BRANCH="automation/action-scheduler-$NEW"
-          CHANGED=true
-          if [ "$NEW" = "$OLD" ] || [ "$(printf '%s\n%s\n' "$OLD" "$NEW" | sort -V | tail -n1)" != "$NEW" ]; then
-            echo "Already up to date."
-            CHANGED=false
+          # WordPress: "Tested up to" takes major.minor, for example 7.3.
+          WP_LATEST=$(curl -fsS https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].current')
+          WP_NEW=$(echo "$WP_LATEST" | cut -d. -f1,2)
+          TESTED=$(grep -m1 -E '^Tested up to:' readme.txt | awk '{print $NF}')
+          if ! [[ "$WP_NEW" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected WordPress version: $WP_LATEST"
+            exit 1
+          fi
+          newer "$TESTED" "$WP_NEW" || WP_NEW=""
+
+          echo "Action Scheduler: bundled $AS_OLD, new ${AS_NEW:-none} | WordPress: tested up to $TESTED, new ${WP_NEW:-none}"
+
+          BRANCH="automation/update"
+          TITLE=""
+          if [ -n "$AS_NEW" ]; then
+            BRANCH="$BRANCH-as-$AS_NEW"
+            TITLE="Update Action Scheduler to v$AS_NEW"
+          fi
+          if [ -n "$WP_NEW" ]; then
+            BRANCH="$BRANCH-wp-$WP_NEW"
+            TITLE="${TITLE:+$TITLE, }Tested up to WordPress $WP_NEW"
+          fi
+
+          CHANGED=false
+          if [ -z "$AS_NEW" ] && [ -z "$WP_NEW" ]; then
+            echo "Nothing new."
           elif git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
-            # Delete the branch to try this version again.
-            echo "::notice::Branch $BRANCH exists: this version is already being handled."
-            CHANGED=false
+            # Delete the branch to try again.
+            echo "::notice::Branch $BRANCH exists: this update is already being handled."
+          else
+            CHANGED=true
           fi
 
           {
             echo "changed=$CHANGED"
-            echo "old=$OLD"
-            echo "new=$NEW"
+            echo "as_old=$AS_OLD"
+            echo "as_new=$AS_NEW"
+            echo "wp_new=$WP_NEW"
             echo "branch=$BRANCH"
+            echo "title=$TITLE"
           } >> "$GITHUB_OUTPUT"
 
       - uses: shivammathur/setup-php@v2
-        if: steps.check.outputs.changed == 'true'
+        if: steps.check.outputs.as_new != '' && steps.check.outputs.changed == 'true'
         with:
           php-version: '8.3'
           tools: composer
           coverage: none
 
       - name: Update Action Scheduler with Composer
-        if: steps.check.outputs.changed == 'true'
+        if: steps.check.outputs.as_new != '' && steps.check.outputs.changed == 'true'
         env:
-          NEW: ${{ steps.check.outputs.new }}
+          NEW: ${{ steps.check.outputs.as_new }}
         run: |
           composer require "woocommerce/action-scheduler:^$NEW" --no-update --no-interaction
           composer update woocommerce/action-scheduler --no-dev --optimize-autoloader --no-interaction
           INSTALLED=$(grep -m1 -E '^\s*\*\s*Version:' vendor/woocommerce/action-scheduler/action-scheduler.php | awk '{print $NF}')
           [ "$INSTALLED" = "$NEW" ] || { echo "::error::Composer installed $INSTALLED, not $NEW (not on Packagist yet?)"; exit 1; }
 
+      # Also raises the plugin's WordPress and PHP requirements (header, ACSWP
+      # class, readme.txt, composer.json, README.md, docs) when the new Action
+      # Scheduler needs more.
       - name: Bump version, changelogs and readmes
         id: prepare
         if: steps.check.outputs.changed == 'true'
         env:
-          OLD: ${{ steps.check.outputs.old }}
-          NEW: ${{ steps.check.outputs.new }}
-        run: python3 .github/scripts/update-action-scheduler.py --old "$OLD" --new "$NEW" --notes "$RUNNER_TEMP/notes.md"
+          AS_OLD: ${{ steps.check.outputs.as_old }}
+          AS_NEW: ${{ steps.check.outputs.as_new }}
+          WP_NEW: ${{ steps.check.outputs.wp_new }}
+        run: |
+          ARGS=(--notes "$RUNNER_TEMP/notes.md")
+          [ -n "$AS_NEW" ] && ARGS+=(--old "$AS_OLD" --new "$AS_NEW")
+          [ -n "$WP_NEW" ] && ARGS+=(--tested-up-to "$WP_NEW")
+          python3 .github/scripts/prepare-release.py "${ARGS[@]}"
 
       - name: Keep the release notes
         id: notes
@@ -124,16 +165,18 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         env:
           BRANCH: ${{ steps.check.outputs.branch }}
-          NEW: ${{ steps.check.outputs.new }}
+          TITLE: ${{ steps.check.outputs.title }}
           VERSION: ${{ steps.prepare.outputs.version }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git checkout -b "$BRANCH"
           git add -A
-          git commit -m "Update Action Scheduler to v$NEW (plugin $VERSION)"
+          git commit -m "$TITLE (plugin $VERSION)"
           git push origin "$BRANCH"
 
+  # Runs on the minimum WordPress and PHP (read from the updated branch) and on
+  # the newest WordPress, which is the new version when "Tested up to" changes.
   test:
     name: Test
     needs: update
@@ -151,10 +194,16 @@ jobs:
       (github.event_name == 'schedule' || inputs.auto_release)
     runs-on: ubuntu-latest
     steps:
+      # RELEASE_TOKEN (optional secret): a token of a repository admin with
+      # "Contents: Read and write" on this repository only. Admins may push past
+      # the "Require a pull request" rule on main; the workflow's own token may
+      # not. Without the secret, a protected main makes this job fail and a pull
+      # request is opened instead.
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
 
       # Fails (and a pull request is opened instead) if main changed meanwhile
       # or is protected against direct pushes.
@@ -166,6 +215,9 @@ jobs:
           git merge --ff-only "origin/$BRANCH"
           git push origin HEAD:main
 
+      # Created with the workflow's own token on purpose: a release made with
+      # RELEASE_TOKEN would also start deploy.yml through its `release` event,
+      # and the deploy job below would deploy the same version a second time.
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -197,8 +249,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ needs.update.outputs.branch }}
-          OLD: ${{ needs.update.outputs.old }}
-          NEW: ${{ needs.update.outputs.new }}
+          TITLE: ${{ needs.update.outputs.title }}
+          AS_OLD: ${{ needs.update.outputs.as_old }}
+          AS_NEW: ${{ needs.update.outputs.as_new }}
+          WP_NEW: ${{ needs.update.outputs.wp_new }}
           VERSION: ${{ needs.update.outputs.version }}
           REASON: ${{ needs.update.outputs.reason }}
           TESTS: ${{ needs.test.result }}
@@ -211,14 +265,18 @@ jobs:
           fi
 
           WHY="$REASON"
-          [ "$TESTS" = "success" ] || WHY="${WHY:+$WHY; }the tests did not pass ($TESTS)"
-          [ "$RELEASE" = "failure" ] && WHY="${WHY:+$WHY; }the automatic release failed (main changed or is protected)"
+          if [ "$TESTS" != "success" ]; then
+            WHY="${WHY:+$WHY; }the tests did not pass ($TESTS)"
+            [ -n "$WP_NEW" ] && WHY="$WHY. If only the newest WordPress job failed, the plugin may not work with WordPress $WP_NEW yet"
+          fi
+          [ "$RELEASE" = "failure" ] && WHY="${WHY:+$WHY; }the automatic release failed (main changed, or main is protected and the RELEASE_TOKEN secret is missing or cannot push)"
           [ -z "$WHY" ] && WHY="automatic release is turned off for this run"
 
           {
-            echo "Updates the bundled Action Scheduler library from $OLD to **$NEW**: https://github.com/woocommerce/action-scheduler/releases/tag/$NEW"
+            [ -n "$AS_NEW" ] && echo "- Updates the bundled Action Scheduler library from $AS_OLD to **$AS_NEW**: https://github.com/woocommerce/action-scheduler/releases/tag/$AS_NEW"
+            [ -n "$WP_NEW" ] && echo "- Raises **Tested up to** to WordPress **$WP_NEW**."
             echo
-            echo "Plugin version: **$VERSION**. Changelogs, readmes and docs were updated by \`.github/scripts/update-action-scheduler.py\`."
+            echo "Plugin version: **$VERSION**. Changelogs, readmes, requirements and docs were updated by \`.github/scripts/prepare-release.py\`."
             echo
             echo "**Why this needs a review:** $WHY."
             echo
@@ -228,4 +286,4 @@ jobs:
           } > "$RUNNER_TEMP/body.md"
 
           gh pr create --repo "$REPO" --base main --head "$BRANCH" \
-            --title "Update Action Scheduler to v$NEW" --body-file "$RUNNER_TEMP/body.md"
+            --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
