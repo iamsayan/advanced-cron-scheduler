@@ -1,0 +1,231 @@
+name: Update Action Scheduler
+
+# Checks every day for a new Action Scheduler release. When there is one, it
+# updates vendor/, bumps the plugin version, writes the changelogs and readmes
+# (.github/scripts/update-action-scheduler.py), runs the tests, and then:
+#
+# * releases and deploys to WordPress.org automatically when that is safe: a
+#   minor or patch Action Scheduler update that keeps the WordPress and PHP
+#   requirements, on top of an already released plugin version;
+# * otherwise, or when the tests fail, opens a pull request for review.
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Action Scheduler version, for example 4.2.1. Empty for the latest release.
+        type: string
+        required: false
+      auto_release:
+        description: Release and deploy automatically when it is safe. Off opens a pull request instead.
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-action-scheduler
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update the library
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      old: ${{ steps.check.outputs.old }}
+      new: ${{ steps.check.outputs.new }}
+      branch: ${{ steps.check.outputs.branch }}
+      mode: ${{ steps.prepare.outputs.mode }}
+      version: ${{ steps.prepare.outputs.version }}
+      reason: ${{ steps.prepare.outputs.reason }}
+      notes: ${{ steps.notes.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Look for a new version
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          NEW="${INPUT_VERSION:-$(gh api repos/woocommerce/action-scheduler/releases/latest --jq .tag_name)}"
+          NEW="${NEW#v}"
+          OLD=$(jq -r '.packages[] | select(.name == "woocommerce/action-scheduler") | .version' composer.lock)
+          OLD="${OLD#v}"
+          echo "Bundled: $OLD | Available: $NEW"
+
+          if ! [[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected Action Scheduler version: $NEW"
+            exit 1
+          fi
+
+          BRANCH="automation/action-scheduler-$NEW"
+          CHANGED=true
+          if [ "$NEW" = "$OLD" ] || [ "$(printf '%s\n%s\n' "$OLD" "$NEW" | sort -V | tail -n1)" != "$NEW" ]; then
+            echo "Already up to date."
+            CHANGED=false
+          elif git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            # Delete the branch to try this version again.
+            echo "::notice::Branch $BRANCH exists: this version is already being handled."
+            CHANGED=false
+          fi
+
+          {
+            echo "changed=$CHANGED"
+            echo "old=$OLD"
+            echo "new=$NEW"
+            echo "branch=$BRANCH"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.check.outputs.changed == 'true'
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+
+      - name: Update Action Scheduler with Composer
+        if: steps.check.outputs.changed == 'true'
+        env:
+          NEW: ${{ steps.check.outputs.new }}
+        run: |
+          composer require "woocommerce/action-scheduler:^$NEW" --no-update --no-interaction
+          composer update woocommerce/action-scheduler --no-dev --optimize-autoloader --no-interaction
+          INSTALLED=$(grep -m1 -E '^\s*\*\s*Version:' vendor/woocommerce/action-scheduler/action-scheduler.php | awk '{print $NF}')
+          [ "$INSTALLED" = "$NEW" ] || { echo "::error::Composer installed $INSTALLED, not $NEW (not on Packagist yet?)"; exit 1; }
+
+      - name: Bump version, changelogs and readmes
+        id: prepare
+        if: steps.check.outputs.changed == 'true'
+        env:
+          OLD: ${{ steps.check.outputs.old }}
+          NEW: ${{ steps.check.outputs.new }}
+        run: python3 .github/scripts/update-action-scheduler.py --old "$OLD" --new "$NEW" --notes "$RUNNER_TEMP/notes.md"
+
+      - name: Keep the release notes
+        id: notes
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          {
+            echo "notes<<ACSWP_NOTES_END"
+            cat "$RUNNER_TEMP/notes.md"
+            echo "ACSWP_NOTES_END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Push the update branch
+        if: steps.check.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ steps.check.outputs.branch }}
+          NEW: ${{ steps.check.outputs.new }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$BRANCH"
+          git add -A
+          git commit -m "Update Action Scheduler to v$NEW (plugin $VERSION)"
+          git push origin "$BRANCH"
+
+  test:
+    name: Test
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/tests.yml
+    with:
+      ref: ${{ needs.update.outputs.branch }}
+
+  release:
+    name: Release
+    needs: [update, test]
+    if: >-
+      needs.update.outputs.mode == 'release' &&
+      needs.test.result == 'success' &&
+      (github.event_name == 'schedule' || inputs.auto_release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # Fails (and a pull request is opened instead) if main changed meanwhile
+      # or is protected against direct pushes.
+      - name: Fast-forward main
+        env:
+          BRANCH: ${{ needs.update.outputs.branch }}
+        run: |
+          git fetch origin "$BRANCH"
+          git merge --ff-only "origin/$BRANCH"
+          git push origin HEAD:main
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.update.outputs.version }}
+          NOTES: ${{ needs.update.outputs.notes }}
+          BRANCH: ${{ needs.update.outputs.branch }}
+        run: |
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --target main --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          git push origin --delete "$BRANCH"
+
+  deploy:
+    name: Deploy
+    needs: [update, release]
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: v${{ needs.update.outputs.version }}
+    secrets: inherit
+
+  pull-request:
+    name: Open a pull request
+    needs: [update, test, release]
+    # Everything that was not released automatically needs a review.
+    if: always() && needs.update.outputs.changed == 'true' && needs.release.result != 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.update.outputs.branch }}
+          OLD: ${{ needs.update.outputs.old }}
+          NEW: ${{ needs.update.outputs.new }}
+          VERSION: ${{ needs.update.outputs.version }}
+          REASON: ${{ needs.update.outputs.reason }}
+          TESTS: ${{ needs.test.result }}
+          RELEASE: ${{ needs.release.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq 'length' | grep -qv '^0$'; then
+            echo "A pull request for $BRANCH is already open."
+            exit 0
+          fi
+
+          WHY="$REASON"
+          [ "$TESTS" = "success" ] || WHY="${WHY:+$WHY; }the tests did not pass ($TESTS)"
+          [ "$RELEASE" = "failure" ] && WHY="${WHY:+$WHY; }the automatic release failed (main changed or is protected)"
+          [ -z "$WHY" ] && WHY="automatic release is turned off for this run"
+
+          {
+            echo "Updates the bundled Action Scheduler library from $OLD to **$NEW**: https://github.com/woocommerce/action-scheduler/releases/tag/$NEW"
+            echo
+            echo "Plugin version: **$VERSION**. Changelogs, readmes and docs were updated by \`.github/scripts/update-action-scheduler.py\`."
+            echo
+            echo "**Why this needs a review:** $WHY."
+            echo
+            echo "Tests: **$TESTS**, see $RUN_URL"
+            echo
+            echo "Before merging, read the Action Scheduler changelog for breaking changes and check the docs against the new defaults (see \`AGENTS.md\`). After merging, publish a GitHub release with tag \`v$VERSION\` to deploy to WordPress.org."
+          } > "$RUNNER_TEMP/body.md"
+
+          gh pr create --repo "$REPO" --base main --head "$BRANCH" \
+            --title "Update Action Scheduler to v$NEW" --body-file "$RUNNER_TEMP/body.md"

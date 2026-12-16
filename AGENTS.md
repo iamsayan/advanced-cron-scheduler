@@ -67,6 +67,7 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 6. New files that must not ship to WordPress.org are added to `.distignore`.
 7. `python3 .github/scripts/check-docs-links.py` reports 0 problems.
 8. Search the docs for the old behavior or label you changed (`grep -rn "old label" docs README.md readme.txt`) and fix what is left.
+9. If you changed how WP Cron calls, migration or settings work, add or update a test in `tests/integration/` (see [Tests](#tests)).
 
 ## Coding rules
 
@@ -114,16 +115,37 @@ The same Markdown files are also a website on GitHub Pages (repository **Setting
 - Preview locally with `python3 -m http.server 8300 --directory docs` and open `http://127.0.0.1:8300/`.
 - Pages keep using relative `.md` links and GitHub alerts (`> [!TIP]`). Do not add front matter or Docsify-only syntax to the pages.
 
+## Tests
+
+`tests/integration/*-test.php` run inside a real WordPress with the plugin active. Each test runs in a database transaction that is rolled back, so it leaves the site as it was. `.github/workflows/tests.yml` runs them on every push and pull request against the minimum WordPress version (6.9) and the latest, after a PHP 7.2 syntax check, the docs link check and a version check.
+
+- One file: `wp eval-file tests/integration/cron-functions-test.php` (from the WordPress folder, with the plugin active).
+- Everything, including activation and deactivation with WP-CLI: `.github/scripts/run-integration-tests.sh /path/to/wordpress [plugin-folder]`.
+- A new test file must end in `-test.php`, require `bootstrap.php` and call `acswp_run_test()`. It exits with 1 when a check fails.
+
 ## Updating Action Scheduler
+
+This is automatic. `.github/workflows/update-action-scheduler.yml` runs every day (and from **Actions → Update Action Scheduler → Run workflow**, where you can also pick a version):
+
+1. It compares the [latest Action Scheduler release](https://github.com/woocommerce/action-scheduler/releases) with the version in `composer.lock`.
+2. If there is a newer one, it runs `composer update` and `.github/scripts/update-action-scheduler.py`, which bumps the plugin version and writes the changelogs, readmes, docs versions and, when they rise, the WordPress and PHP requirements (the sync rule above).
+3. It pushes the branch `automation/action-scheduler-X.Y.Z` and runs the tests on it.
+4. **Released automatically** when all of these hold: the tests pass, it is a minor or patch update of Action Scheduler (same major version), the WordPress and PHP requirements stay the same, and the plugin version on `main` was already released (a `v` tag exists). Then it fast-forwards `main`, creates the GitHub release `v<version>` and calls `deploy.yml`, which deploys to WordPress.org.
+5. **Pull request** otherwise (or if the release step fails, for example because `main` changed meanwhile). Review it: read the Action Scheduler changelog for breaking changes, check `docs/using/` and `docs/settings/` against the new defaults, then merge and publish the release by hand.
+
+To try a version again, delete its `automation/action-scheduler-X.Y.Z` branch. The repository settings it needs: **Settings → Actions → General → Workflow permissions**: "Read and write permissions" and "Allow GitHub Actions to create and approve pull requests"; `main` must accept pushes from GitHub Actions (or every update becomes a pull request).
+
+By hand, the same steps are:
 
 ```bash
 composer update woocommerce/action-scheduler --no-dev -o
+python3 .github/scripts/update-action-scheduler.py --old 4.2.0 --new 4.2.1
 ```
 
-Commit the whole `vendor/` change. Check the new version's PHP requirement (`composer show woocommerce/action-scheduler`) and raise the plugin's PHP requirement if needed. Add `* Updated: Action Scheduler library to vX.Y.Z.` to both changelogs, and update the version in `README.md` → Requirements.
+Then review the diff, add your own changelog lines for anything else, and commit the whole `vendor/` change.
 
 ## Releasing
 
 1. Make sure the sync rule above is met and set the release date in `CHANGELOG.md`, `readme.txt` and `docs/help/changelog.md`. Update the version in `docs/README.md` and `docs/WRITING.md`.
 2. Merge to `main`, then publish a GitHub release with tag `v<version>` (for example `v1.1.6`).
-3. `.github/workflows/deploy.yml` checks the versions, deploys to WordPress.org SVN with `10up/action-wordpress-plugin-deploy` and attaches the zip to the release. It needs the `SVN_USERNAME` and `SVN_PASSWORD` secrets in the `wp.org plugin` environment.
+3. `.github/workflows/deploy.yml` (also called by the Action Scheduler update workflow) checks the versions, deploys to WordPress.org SVN with `10up/action-wordpress-plugin-deploy` and attaches the zip to the release. It needs the `SVN_USERNAME` and `SVN_PASSWORD` secrets in the `wp.org plugin` environment.

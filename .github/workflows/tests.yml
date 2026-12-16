@@ -1,0 +1,104 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Used by the Action Scheduler update workflow to test its branch.
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch, tag or commit to test.
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint and docs links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      # The plugin supports PHP 7.2, so check the syntax with the oldest version.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.2'
+          coverage: none
+
+      - name: Check PHP syntax (PHP 7.2)
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Check docs links
+        run: python3 .github/scripts/check-docs-links.py
+
+      - name: Check version numbers agree
+        run: |
+          MAIN_FILE=migrate-wp-cron-to-action-scheduler.php
+          HEADER=$(grep -m1 -E '^\s*\*\s*Version:' "$MAIN_FILE" | awk '{print $NF}')
+          CLASS=$(grep -m1 -E 'public \$version' "$MAIN_FILE" | sed -E "s/.*'([^']+)'.*/\1/")
+          STABLE=$(grep -m1 -E '^Stable tag:' readme.txt | awk '{print $NF}')
+          CHANGELOG=$(grep -m1 -E '^## [0-9]' CHANGELOG.md | awk '{print $2}')
+          README=$(awk '/== Changelog ==/{f=1} f && /^= [0-9]/{print $2; exit}' readme.txt)
+          echo "Header: $HEADER | Class: $CLASS | Stable tag: $STABLE | CHANGELOG.md: $CHANGELOG | readme.txt: $README"
+          for v in "$CLASS" "$STABLE" "$CHANGELOG" "$README"; do
+            [ "$v" = "$HEADER" ] || { echo "::error::Version numbers do not agree."; exit 1; }
+          done
+
+  integration:
+    name: WordPress ${{ matrix.wp }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest WordPress the plugin supports (see the ACSWP class).
+          - wp: '6.9'
+            php: '7.4'
+          - wp: latest
+            php: '8.3'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          # Throwaway database for this job only.
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      WP_PATH: ${{ github.workspace }}/../wordpress
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          tools: wp-cli
+          coverage: none
+
+      - name: Install WordPress ${{ matrix.wp }}
+        run: |
+          wp core download --version=${{ matrix.wp }} --path="$WP_PATH" --skip-content
+          wp config create --path="$WP_PATH" --dbname=wordpress --dbuser=root --dbpass= --dbhost=127.0.0.1 --skip-check
+          # No admin password is set: WP-CLI generates a random one.
+          wp core install --path="$WP_PATH" --url=http://localhost --title=Tests \
+            --admin_user=admin --admin_email=admin@example.com --skip-email
+          mkdir -p "$WP_PATH/wp-content/plugins"
+          ln -s "$GITHUB_WORKSPACE" "$WP_PATH/wp-content/plugins/advanced-cron-scheduler"
+          wp plugin activate advanced-cron-scheduler --path="$WP_PATH"
+          wp eval 'echo "WordPress " . get_bloginfo( "version" ) . ", Action Scheduler " . ActionScheduler_Versions::instance()->latest_version() . PHP_EOL;' --path="$WP_PATH"
+
+      - name: Run integration tests
+        run: .github/scripts/run-integration-tests.sh "$WP_PATH"

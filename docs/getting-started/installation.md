@@ -9,7 +9,7 @@
 
 | Requirement | Minimum version | Notes |
 | --- | --- | --- |
-| WordPress | 6.9 | Required by the bundled Action Scheduler 4.2. |
+| WordPress | 6.9 | Required by the bundled Action Scheduler library. |
 | PHP | 7.2 | Ask your host if you are not sure which version you have. |
 
 You need an account that can activate plugins, usually the

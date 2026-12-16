@@ -3,6 +3,19 @@ name: Deploy to WordPress.org
 on:
   release:
     types: [published]
+  # Used by the Action Scheduler update workflow. A release created with the
+  # workflow's own token does not trigger the `release` event above.
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to deploy, for example v1.1.6.
+        type: string
+        required: true
+    secrets:
+      SVN_USERNAME:
+        required: false
+      SVN_PASSWORD:
+        required: false
 
 # Needed to upload the zip to the GitHub release.
 permissions:
@@ -21,17 +34,20 @@ jobs:
     env:
       SLUG: migrate-wp-cron-to-action-scheduler
       MAIN_FILE: migrate-wp-cron-to-action-scheduler.php
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       # Stop the deploy if the release tag, plugin header, plugin class,
       # readme.txt and CHANGELOG.md do not all agree on the version.
       - name: Check version numbers
         run: |
           VERSION="${TAG#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           HEADER=$(grep -m1 -E '^\s*\*\s*Version:' "$MAIN_FILE" | awk '{print $NF}')
           CLASS=$(grep -m1 -E 'public \$version' "$MAIN_FILE" | sed -E "s/.*'([^']+)'.*/\1/")
           STABLE=$(grep -m1 -E '^Stable tag:' readme.txt | awk '{print $NF}')
@@ -62,6 +78,9 @@ jobs:
         with:
           generate-zip: true
         env:
+          # Without it the action reads the version from GITHUB_REF, which is a
+          # branch (not the tag) when this workflow is called from another one.
+          VERSION: ${{ env.VERSION }}
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
 
@@ -70,7 +89,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
-          ASSET_NAME: ${{ github.event.repository.name }}.zip
         run: |
+          # github.event.repository is not set when called from a scheduled run.
+          ASSET_NAME="${GITHUB_REPOSITORY#*/}.zip"
           cp "$ZIP_PATH" "$RUNNER_TEMP/$ASSET_NAME"
           gh release upload "$TAG" "$RUNNER_TEMP/$ASSET_NAME" --clobber

@@ -2,6 +2,7 @@
 /.git
 /.github
 /docs
+/tests
 /node_modules
 /vendor/bin
 
