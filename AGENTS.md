@@ -1,0 +1,91 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, etc.) and human contributors working on **Advanced Cron Scheduler for WordPress** (WordPress.org slug: `migrate-wp-cron-to-action-scheduler`).
+
+## What this plugin does
+
+It replaces WP Cron with the [Action Scheduler](https://actionscheduler.org) library:
+
+- `includes/Core/Connection.php` hooks the `pre_*` cron filters (`pre_schedule_event`, `pre_reschedule_event`, `pre_unschedule_event`, `pre_unschedule_hook`, `pre_clear_scheduled_hook`, `pre_get_scheduled_event`) and stores events as Action Scheduler actions in the `mwpcac` group. Action Scheduler's queue runner runs them, not `wp-cron.php`.
+- `includes/Core/MigrateActions.php` moves existing WP Cron events to Action Scheduler on activation and moves them back on deactivation.
+- `includes/Helpers/HelperFunctions.php` → `get_protected_hooks()` lists core hooks that must stay in WP Cron.
+- `includes/Core/Settings.php` is the settings page (**Settings > Advanced Scheduler**, option `acswp_settings`), and `includes/Core/Admin.php` applies those settings to Action Scheduler filters.
+- `vendor/` is **committed** (WordPress.org needs it). Action Scheduler lives in `vendor/woocommerce/action-scheduler`.
+
+## The sync rule (most important)
+
+**Every change to code must be reflected in the changelog and readme files in the same change (same commit / PR).** Never leave them out of date.
+
+When you change anything under `includes/`, `migrate-wp-cron-to-action-scheduler.php`, `uninstall.php`, `composer.json` or `vendor/`, update all of these together:
+
+| File | What to update |
+| --- | --- |
+| `CHANGELOG.md` | Add a line under the next version's `## x.y.z` heading. |
+| `readme.txt` | Add the **same** line under `= x.y.z =` in `== Changelog ==`. |
+| `readme.txt` header | `Stable tag`, `Tested up to`, `Requires at least`, `Requires PHP` when they change. |
+| `migrate-wp-cron-to-action-scheduler.php` | `Version:`, `Requires at least:`, `Requires PHP:` in the header, and `$version`, `$wordpress_version`, `$php_version` in the `ACSWP` class. |
+| `README.md` | Requirements, How it works, Settings, Filters sections when behaviour, settings, filters or requirements change. |
+| `readme.txt` description / FAQ | When behaviour that users see changes. |
+| `languages/migrate-wp-cron-to-action-scheduler.pot` | When translatable strings change: run `composer pot` (needs WP-CLI). |
+
+### Version numbers
+
+- If the current version in the plugin header has **already been released** (a `v<version>` git tag exists: `git tag -l`), start a new version: bump the patch number (`1.1.5` → `1.1.6`) for fixes, the minor number for new features or raised requirements.
+- If it has **not been released yet**, add your lines to the existing unreleased entry. Do not create a second new version.
+- These must always be the same version: plugin header `Version:`, `ACSWP::$version`, `readme.txt` `Stable tag`, the top entry of `CHANGELOG.md`, the top entry of the `readme.txt` changelog. The deploy workflow fails if they differ from the release tag.
+- Release date line format: `Release Date: 16th December, 2026`. Set it to the actual release day when releasing.
+
+### Changelog line format
+
+Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for site owners, with one of these prefixes:
+
+```
+* Added: ...
+* Fixed: ...
+* Security: ...
+* Improved: ...
+* Tweak: ...
+* Removed: ...
+* Updated: Action Scheduler library to vX.Y.Z.
+* Minimum PHP supported version is now X.Y.
+* Minimum WordPress supported version is now X.Y.
+* Tested up to WordPress X.Y.
+```
+
+`CHANGELOG.md` uses `## x.y.z` headings; `readme.txt` uses `= x.y.z =` headings. Newest version on top. Do not edit old entries.
+
+### Checklist before you finish
+
+1. `find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l` passes.
+2. Changelog lines added to **both** `CHANGELOG.md` and `readme.txt`, with identical text.
+3. All version numbers listed above agree.
+4. `README.md` and the `readme.txt` description/FAQ still describe how the plugin really works.
+5. If requirements changed: plugin header, `ACSWP` class properties, `readme.txt` header, `composer.json` (`require.php`) and `README.md` all agree.
+6. New files that must not ship to WordPress.org are added to `.distignore`.
+
+## Coding rules
+
+- Target PHP 7.2+ and WordPress 6.5+ (see the `ACSWP` class). Do not use newer PHP syntax.
+- Follow WordPress Coding Standards (`phpcs.xml`). Text domain: `migrate-wp-cron-to-action-scheduler`.
+- Every PHP file starts with `defined( 'ABSPATH' ) || exit;` (except `uninstall.php`, which checks `WP_UNINSTALL_PLUGIN`).
+- Escape all output (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`). Sanitize all input; new settings must be handled in `Settings::sanitize_settings()`.
+- Every request that changes data needs a nonce check **and** a capability check (`manage_options`).
+- Do not add capability checks inside activation/deactivation hooks: they break WP-CLI.
+- Plugin hooks use the `acswp/` prefix through `Hooker::do_action()` / `Hooker::do_filter()`. Document new public filters in `README.md`.
+- Use the Action Scheduler API (`as_*` functions, `ActionScheduler::store()`), not raw SQL on its tables. Keep the `mwpcac` group name: existing sites depend on it.
+- Never remove a WP Cron event before the matching Action Scheduler action is stored, and never cancel actions before WP Cron is saved: events must not be lost or run twice.
+- Do not add hooks to `get_protected_hooks()` lightly: existing sites already have those events in Action Scheduler.
+
+## Updating Action Scheduler
+
+```bash
+composer update woocommerce/action-scheduler --no-dev -o
+```
+
+Commit the whole `vendor/` change. Check the new version's PHP requirement (`composer show woocommerce/action-scheduler`) and raise the plugin's PHP requirement if needed. Add `* Updated: Action Scheduler library to vX.Y.Z.` to both changelogs, and update the version in `README.md` → Requirements.
+
+## Releasing
+
+1. Make sure the sync rule above is met and set the release date.
+2. Merge to `main`, then publish a GitHub release with tag `v<version>` (for example `v1.1.6`).
+3. `.github/workflows/deploy.yml` checks the versions, deploys to WordPress.org SVN with `10up/action-wordpress-plugin-deploy` and attaches the zip to the release. It needs the `SVN_USERNAME` and `SVN_PASSWORD` secrets in the `wp.org plugin` environment.
