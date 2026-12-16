@@ -11,14 +11,14 @@ class ComposerStaticInit89768520ea85c32bebf6f7d5c391bf98
     );
 
     public static $prefixLengthsPsr4 = array (
-        'A' => 
+        'A' =>
         array (
             'ACSWP\\Plugin\\' => 13,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'ACSWP\\Plugin\\' => 
+        'ACSWP\\Plugin\\' =>
         array (
             0 => __DIR__ . '/../..' . '/includes',
         ),

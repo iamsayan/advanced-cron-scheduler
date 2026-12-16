@@ -3,10 +3,14 @@
  * Plugin Name: Advanced Cron Scheduler for WordPress
  * Plugin URI: https://wordpress.org/plugins/migrate-wp-cron-to-action-scheduler/
  * Description: The Advanced Cron Scheduler plugin helps to easily replace or migrate Native WordPress Cron to the Action Scheduler Library.
- * Version: 1.1.4
+ * Version: 1.1.5
+ * Requires at least: 6.5
+ * Requires PHP: 7.2
  * Author: Sayan Datta
  * Author URI: https://www.sayandatta.co.in
  * License: GPLv3
+ * Text Domain: migrate-wp-cron-to-action-scheduler
+ * Domain Path: /languages
  * 
  * Advanced Cron Scheduler is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,7 +33,7 @@
  * 
  */
 
-// If this file is called firectly, abort!!!
+// If this file is called directly, abort!!!
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -44,7 +48,7 @@ final class ACSWP {
 	 *
 	 * @var string
 	 */
-	public $version = '1.1.4';
+	public $version = '1.1.5';
 
 	/**
 	 * Minimum version of WordPress required to run ACSWP.
@@ -58,7 +62,7 @@ final class ACSWP {
 	 *
 	 * @var string
 	 */
-	private $php_version = '7.1';
+	private $php_version = '7.2';
 
 	/**
 	 * Hold install error messages.
@@ -119,16 +123,15 @@ final class ACSWP {
 	 */
 	private function is_requirements_meet() {
 
-		// Check WordPress version.
+		// Check WordPress version. Messages are translated later, inside the
+		// admin notice, to avoid loading translations before `init`.
 		if ( version_compare( get_bloginfo( 'version' ), $this->wordpress_version, '<' ) ) {
-			/* translators: WordPress Version */
-			$this->messages[] = sprintf( esc_html__( 'You are using the outdated WordPress, please update it to version %s or higher.', 'migrate-wp-cron-to-action-scheduler' ), $this->wordpress_version );
+			$this->messages[] = 'wordpress';
 		}
 
 		// Check PHP version.
-		if ( version_compare( phpversion(), $this->php_version, '<' ) ) {
-			/* translators: PHP Version */
-			$this->messages[] = sprintf( esc_html__( 'Advanced Cron Scheduler for WordPress requires PHP version %s or above. Please update PHP to run this plugin.', 'migrate-wp-cron-to-action-scheduler' ), $this->php_version );
+		if ( version_compare( PHP_VERSION, $this->php_version, '<' ) ) {
+			$this->messages[] = 'php';
 		}
 
 		if ( empty( $this->messages ) ) {
@@ -146,6 +149,10 @@ final class ACSWP {
 	 * Auto-deactivate plugin if requirements are not met, and display a notice.
 	 */
 	public function auto_deactivate() {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
 		deactivate_plugins( ACSWP_BASENAME );
 		if ( isset( $_GET['activate'] ) ) { // phpcs:ignore
 			unset( $_GET['activate'] ); // phpcs:ignore
@@ -156,10 +163,24 @@ final class ACSWP {
 	 * Error notice on plugin activation.
 	 */
 	public function activation_error() {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		$messages = [];
+		foreach ( $this->messages as $type ) {
+			if ( 'wordpress' === $type ) {
+				/* translators: %s: WordPress Version */
+				$messages[] = sprintf( __( 'You are using the outdated WordPress, please update it to version %s or higher.', 'migrate-wp-cron-to-action-scheduler' ), $this->wordpress_version );
+			} elseif ( 'php' === $type ) {
+				/* translators: %s: PHP Version */
+				$messages[] = sprintf( __( 'Advanced Cron Scheduler for WordPress requires PHP version %s or above. Please update PHP to run this plugin.', 'migrate-wp-cron-to-action-scheduler' ), $this->php_version );
+			}
+		}
 		?>
 		<div class="notice acswp-notice notice-error">
 			<p>
-				<?php echo join( '<br>', $this->messages ); // phpcs:ignore ?>
+				<?php echo implode( '<br>', array_map( 'esc_html', $messages ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</p>
 		</div>
 		<?php

@@ -2,9 +2,9 @@
 Contributors: infosatech
 Tags: scheduler, wp cron, debug, cron manager, action scheduler
 Requires at least: 6.5
-Tested up to: 6.8
-Stable tag: 1.1.4
-Requires PHP: 7.1
+Tested up to: 7.2
+Stable tag: 1.1.5
+Requires PHP: 7.2
 Donate link: https://www.paypal.me/iamsayan/
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl.html
@@ -75,7 +75,8 @@ Action Scheduler is developed and maintained by [Automattic](http://automattic.c
 2. Search for 'Advanced Cron Scheduler' and install it.
 3. Or you can upload the `migrate-wp-cron-to-action-scheduler` folder to the `/wp-content/plugins/` directory manually.
 4. Activate Advanced Cron Scheduler from your Plugins page.
-5. After activation go to 'Tools > Scheduled Actions'.
+5. After activation go to 'Tools > Scheduled Actions' to see the tasks.
+6. Go to 'Settings > Advanced Scheduler' to change the plugin settings.
 
 == Frequently Asked Questions ==
 
@@ -83,9 +84,17 @@ Action Scheduler is developed and maintained by [Automattic](http://automattic.c
 
 To Avoid all limitations of WP Cron, this plugin automatically replaces all the Cron Events with Actions Scheduler Actions.
 
+= Who runs the events after migration? =
+
+Action Scheduler's own queue runner runs the migrated events, so every run is logged under 'Tools > Scheduled Actions'. Core WordPress events (update checks, auto-draft cleanup, etc.) stay in WP Cron.
+
+= What happens when I deactivate the plugin? =
+
+All pending actions created by this plugin are moved back to WP Cron, so no event is lost.
+
 = Will it work with my theme? =
 
-Yes, our plugins work independently of themes you are using. As long as your website is running on WordPress version 5.2 or later, it will work.
+Yes, our plugins work independently of themes you are using. As long as your website is running on WordPress version 6.5 or later and PHP 7.2 or later, it will work.
 
 == Screenshots ==
 
@@ -94,6 +103,31 @@ Yes, our plugins work independently of themes you are using. As long as your web
 == Changelog ==
 
 If you like Advanced Cron Scheduler, please take a moment to [give a 5-star rating](https://wordpress.org/support/plugin/migrate-wp-cron-to-action-scheduler/reviews/#new-post). It helps to keep development and support going strong. Thank you!
+
+= 1.1.5 =
+Release Date: 16th December, 2026
+
+* Fixed: The "Enable Unique Actions" setting had no effect because it read the wrong option.
+* Fixed: Completed actions were deleted almost immediately when the "Data Retention Period" setting was left empty.
+* Fixed: WP Cron and Action Scheduler could both run the same due event, and the actions showed as "Canceled". Action Scheduler now runs the migrated events on its own.
+* Fixed: Single events scheduled before Action Scheduler was ready were lost, and early events sharing a hook overwrote each other.
+* Fixed: `wp_unschedule_hook()` did not remove events that had arguments.
+* Fixed: `wp_next_scheduled()` / `wp_get_scheduled_event()` returned an event for a timestamp that had no action, and a wrong value while the action was running.
+* Fixed: Possible division-by-zero fatal error when rescheduling an event without an interval.
+* Fixed: PHP error when another plugin cancelled an event through the `schedule_event` filter.
+* Fixed: Migration removed WP Cron events even when Action Scheduler failed to store them, and left duplicates in WP Cron when the action already existed.
+* Fixed: Events were not migrated or moved back to WP Cron when the plugin was activated or deactivated with WP-CLI.
+* Fixed: Moving events back to WP Cron on deactivation now uses the Action Scheduler API instead of a raw SQL query, and only cancels the actions after WP Cron is saved.
+* Security: Notice dismiss requests are limited to administrators and to the known notices, so they can no longer write arbitrary options.
+* Security: Settings are now sanitized and validated before they are saved.
+* Security: Admin notices and the admin bar link are only shown to administrators.
+* Security: Added direct file access protection to all PHP files.
+* Improved: The Timeout setting is now clearly in seconds, with a minimum of 60 seconds.
+* Improved: Notice texts are now translatable, and translations load on `init`.
+* Added: Plugin options are removed when the plugin is deleted.
+* Updated: Action Scheduler library to v3.9.3.
+* Minimum PHP supported version is now 7.2.
+* Tested up to WordPress 7.2.
 
 = 1.1.4 =
 Release Date: 29th April, 2025
@@ -193,4 +227,6 @@ Release Date: 2nd March, 2021
 * Initial Release.
 
 == Upgrade Notice ==
-Deactivate and Re-activate the plugin after Update process is completed if anything not works.
+
+= 1.1.5 =
+Important bug and security fixes. Requires PHP 7.2 or higher. If anything does not work after the update, deactivate and re-activate the plugin.

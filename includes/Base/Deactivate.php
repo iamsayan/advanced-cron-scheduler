@@ -10,6 +10,8 @@
 
 namespace ACSWP\Plugin\Base;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Deactivation class.
  */
@@ -19,12 +21,15 @@ class Deactivate
 	 * Run plugin deactivation process.
 	 */
 	public static function deactivate() {
-		if ( ! current_user_can( 'activate_plugins' ) ) {
-			return;
-		}
-
+		// No capability check: WordPress has already checked permissions, and a
+		// check here would skip moving the events back to WP Cron when the plugin
+		// is deactivated via WP-CLI (no logged-in user), losing every event.
 		delete_option( 'acswp_plugin_dismiss_rating_notice' );
 		delete_option( 'acswp_plugin_no_thanks_rating_notice' );
+		delete_option( 'acswp_plugin_dismissed_time' );
+		delete_option( 'acswp_plugin_dismiss_donate_notice' );
+		delete_option( 'acswp_plugin_no_thanks_donate_notice' );
+		delete_option( 'acswp_plugin_dismissed_time_donate' );
 		delete_option( 'acswp_plugin_installed_time' );
 
 		// action

@@ -32,7 +32,7 @@ trait Scheduler
 	 * @return string
 	 */
 	protected function set_recurring_action( $timestamp, $interval_in_seconds, $hook, $args = [], $group = 'mwpcac' ) {
-		$unique = (bool) $this->do_filter( 'unique_action', get_option( 'acswp_unique_action' ) );
+		$unique = $this->is_unique_action();
 		$action_id = \as_schedule_recurring_action( $timestamp, $interval_in_seconds, $hook, $args, $group, $unique ); // @phpstan-ignore-line
 
 		return $action_id;
@@ -48,10 +48,60 @@ trait Scheduler
 	 * @return string
 	 */
 	protected function set_single_action( $timestamp, $hook, $args = [], $group = 'mwpcac' ) {
-		$unique = (bool) $this->do_filter( 'unique_action', get_option( 'acswp_unique_action' ) );
+		$unique = $this->is_unique_action();
 		$action_id = \as_schedule_single_action( $timestamp, $hook, $args, $group, $unique ); // @phpstan-ignore-line
 
 		return $action_id;
+	}
+
+	/**
+	 * Whether new actions should be created as unique actions.
+	 *
+	 * Reads the "Enable Unique Actions" setting. Older versions read a
+	 * non-existent `acswp_unique_action` option, so the setting had no effect.
+	 *
+	 * @return bool
+	 */
+	protected function is_unique_action() {
+		$settings = get_option( 'acswp_settings', [] );
+		$enabled  = is_array( $settings ) && ! empty( $settings['unique_action'] );
+
+		return (bool) $this->do_filter( 'unique_action', $enabled );
+	}
+
+	/**
+	 * Cancel pending actions of this plugin's group.
+	 *
+	 * @param  string     $hook Action Hook.
+	 * @param  array|null $args Arguments to match exactly, or null for any arguments.
+	 * @return int Number of cancelled actions.
+	 */
+	protected function cancel_actions( $hook, $args = null ) {
+		$query = [
+			'hook'     => $hook,
+			'status'   => \ActionScheduler_Store::STATUS_PENDING,
+			'group'    => 'mwpcac',
+			'per_page' => -1,
+			'orderby'  => 'none',
+		];
+
+		if ( null !== $args ) {
+			$query['args'] = (array) $args;
+		}
+
+		$action_ids = \as_get_scheduled_actions( $query, 'ids' ); // @phpstan-ignore-line
+		$count      = 0;
+
+		foreach ( (array) $action_ids as $action_id ) {
+			try {
+				\ActionScheduler::store()->cancel_action( $action_id );
+				++$count;
+			} catch ( \Exception $e ) {
+				continue;
+			}
+		}
+
+		return $count;
 	}
 
 	/**

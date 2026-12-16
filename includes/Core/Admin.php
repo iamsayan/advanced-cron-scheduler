@@ -41,6 +41,12 @@ class Admin
 	 * Add admin bar content.
 	 */
 	public function admin_bar( $wp_admin_bar ) {
+		// The Action Scheduler screen needs `manage_options`, so don't show a
+		// link to users who cannot open it.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		$item = (bool) $this->do_filter( 'show_admin_bar_item', $this->get_settings( 'admin_bar' ) );
 
 		if ( $item ) {
@@ -76,13 +82,15 @@ class Admin
 			'months'  => MONTH_IN_SECONDS,
 			'years'   => YEAR_IN_SECONDS,
 		];
-		$retention_period = $this->get_settings( 'data_retention_period', 0 );
+		$period        = absint( $this->get_settings( 'data_retention_period', 0 ) );
 		$selected_unit = $this->get_settings( 'data_retention_unit', 'days' );
 
-		if ( $retention_period > 0 && isset( $units[ $selected_unit ] ) ) {
-			return $retention_period * $units[ $selected_unit ];
+		if ( $period > 0 && isset( $units[ $selected_unit ] ) ) {
+			return $period * $units[ $selected_unit ];
 		}
 
+		// Not configured: keep Action Scheduler's default (30 days) instead of
+		// returning 0, which would purge completed actions almost immediately.
 		return $retention_period;
 	}
 
@@ -90,27 +98,44 @@ class Admin
 	 * Change queue batch size.
 	 */
 	public function queue_batch_size( $batch_size ) {
-		return $this->get_settings( 'queue_batch_size', $batch_size );
+		return $this->get_int_setting( 'queue_batch_size', $batch_size );
 	}
 
 	/**
 	 * Change concurrent batches.
 	 */
 	public function concurrent_batches( $concurrent_batches ) {
-		return $this->get_settings( 'concurrent_batches', $concurrent_batches );
+		return $this->get_int_setting( 'concurrent_batches', $concurrent_batches );
 	}
 
 	/**
 	 * Change timeout.
 	 */
 	public function timeout( $timeout ) {
-		return $this->get_settings( 'timeout', $timeout );
+		$value = $this->get_int_setting( 'timeout', 0 );
+
+		// Values saved by older versions were not validated: never go below
+		// 60 seconds, or running actions would be reset and run twice.
+		return $value > 0 ? max( 60, $value ) : $timeout;
 	}
 
 	/**
 	 * Change time limit.
 	 */
 	public function time_limit( $time_limit ) {
-		return $this->get_settings( 'time_limit', $time_limit );
+		return $this->get_int_setting( 'time_limit', $time_limit );
+	}
+
+	/**
+	 * Get a positive integer setting, or the given default when it is not set.
+	 *
+	 * @param string $key           Setting key.
+	 * @param int    $default_value Value to use when the setting is empty or invalid.
+	 * @return int
+	 */
+	private function get_int_setting( $key, $default_value ) {
+		$value = absint( $this->get_settings( $key, 0 ) );
+
+		return $value > 0 ? $value : $default_value;
 	}
 }

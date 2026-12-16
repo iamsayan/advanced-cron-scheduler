@@ -4,6 +4,31 @@ If you like Advanced Cron Scheduler plugin, please take a moment to [give a 5-st
 
 All notable changes to this project will be documented in this file.
 
+## 1.1.5
+Release Date: 16th December, 2026
+
+* Fixed: The "Enable Unique Actions" setting had no effect because it read the wrong option.
+* Fixed: Completed actions were deleted almost immediately when the "Data Retention Period" setting was left empty.
+* Fixed: WP Cron and Action Scheduler could both run the same due event, and the actions showed as "Canceled". Action Scheduler now runs the migrated events on its own.
+* Fixed: Single events scheduled before Action Scheduler was ready were lost, and early events sharing a hook overwrote each other.
+* Fixed: `wp_unschedule_hook()` did not remove events that had arguments.
+* Fixed: `wp_next_scheduled()` / `wp_get_scheduled_event()` returned an event for a timestamp that had no action, and a wrong value while the action was running.
+* Fixed: Possible division-by-zero fatal error when rescheduling an event without an interval.
+* Fixed: PHP error when another plugin cancelled an event through the `schedule_event` filter.
+* Fixed: Migration removed WP Cron events even when Action Scheduler failed to store them, and left duplicates in WP Cron when the action already existed.
+* Fixed: Events were not migrated or moved back to WP Cron when the plugin was activated or deactivated with WP-CLI.
+* Fixed: Moving events back to WP Cron on deactivation now uses the Action Scheduler API instead of a raw SQL query, and only cancels the actions after WP Cron is saved.
+* Security: Notice dismiss requests are limited to administrators and to the known notices, so they can no longer write arbitrary options.
+* Security: Settings are now sanitized and validated before they are saved.
+* Security: Admin notices and the admin bar link are only shown to administrators.
+* Security: Added direct file access protection to all PHP files.
+* Improved: The Timeout setting is now clearly in seconds, with a minimum of 60 seconds.
+* Improved: Notice texts are now translatable, and translations load on `init`.
+* Added: Plugin options are removed when the plugin is deleted.
+* Updated: Action Scheduler library to v3.9.3.
+* Minimum PHP supported version is now 7.2.
+* Tested up to WordPress 7.2.
+
 ## 1.1.4
 Release Date: 29th April, 2025
 

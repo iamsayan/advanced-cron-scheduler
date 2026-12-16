@@ -10,6 +10,8 @@
 
 namespace ACSWP\Plugin;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Mwpcac Main Class.
  */

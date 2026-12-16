@@ -34,6 +34,11 @@ class AdminNotice extends BaseController
 	 * Show internal admin notices.
 	 */
 	public function notice() {
+		// Only site administrators should see (and be able to dismiss) these notices.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		// Check transient, if available display notice
 		if ( get_transient( 'acswp-show-notice-on-activation' ) !== false ) { ?>
 			<div class="notice notice-success">
@@ -56,7 +61,7 @@ class AdminNotice extends BaseController
 			$no_thanks = wp_nonce_url( add_query_arg( 'acswp_notice_action', 'no_thanks_rating' ), 'acswp_notice_nonce' ); ?>
 
 			<div class="notice notice-success">
-				<p><?php echo wp_kses_post( 'Hey, I noticed you\'ve been using Advanced Cron Scheduler for more than 1 week – that’s awesome! Could you please do me a BIG favor and give it a <strong>5-star</strong> rating on WordPress? Just to help us spread the word and boost my motivation.', 'migrate-wp-cron-to-action-scheduler' ); ?></p>
+				<p><?php echo wp_kses_post( __( 'Hey, I noticed you\'ve been using Advanced Cron Scheduler for more than 1 week – that’s awesome! Could you please do me a BIG favor and give it a <strong>5-star</strong> rating on WordPress? Just to help us spread the word and boost my motivation.', 'migrate-wp-cron-to-action-scheduler' ) ); ?></p>
             	<p><a href="https://wordpress.org/support/plugin/migrate-wp-cron-to-action-scheduler/reviews/?filter=5#new-post" target="_blank" class="button button-secondary" rel="noopener"><?php esc_html_e( 'Ok, you deserve it', 'migrate-wp-cron-to-action-scheduler' ); ?></a>&nbsp;
 				<a href="<?php echo esc_url( $dismiss ); ?>" class="already-did"><strong><?php esc_html_e( 'I already did', 'migrate-wp-cron-to-action-scheduler' ); ?></strong></a>&nbsp;<strong>|</strong>
 				<a href="<?php echo esc_url( $no_thanks ); ?>" class="later"><strong><?php esc_html_e( 'Nope&#44; maybe later', 'migrate-wp-cron-to-action-scheduler' ); ?></strong></a></p>
@@ -65,7 +70,7 @@ class AdminNotice extends BaseController
 		}
 
 		$show_donate = true;
-		if ( $this->calculate_time() > strtotime( '-240 hours' )
+		if ( $this->calculate_time() > strtotime( '-14 days' )
 			|| '1' === get_option( 'acswp_plugin_dismiss_donate_notice' )
 			|| apply_filters( 'acswp/hide_sticky_donate_notice', false ) ) {
 			$show_donate = false;
@@ -76,7 +81,7 @@ class AdminNotice extends BaseController
 			$no_thanks = wp_nonce_url( add_query_arg( 'acswp_notice_action', 'no_thanks_donate' ), 'acswp_notice_nonce' ); ?>
 
 			<div class="notice notice-success">
-				<p><?php echo wp_kses_post( 'Hey, I noticed you\'ve been using Advanced Cron Scheduler for more than 2 week – that’s awesome! If you like Advanced Cron Scheduler and you are satisfied with the plugin, isn’t that worth a coffee or two? Please consider donating. Donations help me to continue support and development of this free plugin! Thank you very much!', 'migrate-wp-cron-to-action-scheduler' ); ?></p>
+				<p><?php echo wp_kses_post( __( 'Hey, I noticed you\'ve been using Advanced Cron Scheduler for more than 2 weeks – that’s awesome! If you like Advanced Cron Scheduler and you are satisfied with the plugin, isn’t that worth a coffee or two? Please consider donating. Donations help me to continue support and development of this free plugin! Thank you very much!', 'migrate-wp-cron-to-action-scheduler' ) ); ?></p>
 				<p><a href="https://www.paypal.me/iamsayan" target="_blank" class="button button-secondary" rel="noopener"><?php esc_html_e( 'Donate Now', 'migrate-wp-cron-to-action-scheduler' ); ?></a>&nbsp;
 				<a href="<?php echo esc_url( $dismiss ); ?>" class="already-did"><strong><?php esc_html_e( 'I already donated', 'migrate-wp-cron-to-action-scheduler' ); ?></strong></a>&nbsp;<strong>|</strong>
 				<a href="<?php echo esc_url( $no_thanks ); ?>" class="later"><strong><?php esc_html_e( 'Nope&#44; maybe later', 'migrate-wp-cron-to-action-scheduler' ); ?></strong></a></p>
@@ -103,17 +108,26 @@ class AdminNotice extends BaseController
 			delete_option( 'acswp_plugin_no_thanks_donate_notice' );
 		}
 
-		if ( ! isset( $_REQUEST['acswp_notice_action'] ) || empty( $_REQUEST['acswp_notice_action'] ) ) {
+		if ( empty( $_REQUEST['acswp_notice_action'] ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 
 		check_admin_referer( 'acswp_notice_nonce' );
 
-		$notice = sanitize_text_field( wp_unslash( $_REQUEST['acswp_notice_action'] ) );
+		$notice = sanitize_key( wp_unslash( $_REQUEST['acswp_notice_action'] ) );
 		$notice = explode( '_', $notice );
-		$notice_type = end( $notice );
-		array_pop( $notice );
-		$notice_action = join( '_', $notice );
+		$notice_type = array_pop( $notice );
+		$notice_action = implode( '_', $notice );
+
+		// Only allow the known notices and actions, so the request can never be
+		// used to write arbitrary option names.
+		if ( ! in_array( $notice_type, [ 'rating', 'donate' ], true ) || ! in_array( $notice_action, [ 'dismiss', 'no_thanks' ], true ) ) {
+			return;
+		}
 
 		if ( 'dismiss' === $notice_action ) {
 			update_option( 'acswp_plugin_dismiss_' . $notice_type . '_notice', '1', false );

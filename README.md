@@ -23,6 +23,34 @@ Action Scheduler works by triggering an action hook to run at some time in the f
 
 Think of it like an extension to `do_action()` which adds the ability to delay and repeat a hook.
 
+## Requirements
+
+* WordPress 6.5 or later (tested up to 7.2)
+* PHP 7.2 or later
+* Bundled library: Action Scheduler 3.9.3
+
+## How it works
+
+* On activation, every WP Cron event (except protected core hooks such as update checks) is moved to Action Scheduler, in the `mwpcac` group.
+* After that, `wp_schedule_event()`, `wp_schedule_single_event()`, `wp_next_scheduled()`, `wp_unschedule_event()`, `wp_clear_scheduled_hook()` and `wp_unschedule_hook()` work on Action Scheduler actions.
+* Action Scheduler's queue runner runs the events, so every run is logged under **Tools > Scheduled Actions**.
+* On deactivation, all pending actions of the `mwpcac` group are moved back to WP Cron.
+
+## Settings
+
+Go to **Settings > Advanced Scheduler** to change:
+
+* Admin bar link, unique actions, past-due checking
+* Data retention period for completed actions
+* Queue batch size, concurrent batches, timeout and time limit (seconds)
+
+## Filters
+
+* `acswp/protected_hooks` – array of hooks that must stay in WP Cron.
+* `acswp/unique_action` – force unique actions on or off.
+* `acswp/show_admin_bar_item` – show or hide the admin bar link.
+* `acswp/hide_sticky_rating_notice`, `acswp/hide_sticky_donate_notice` – hide the admin notices.
+
 ## Battle-Tested Background Processing
 
 Every month, Action Scheduler processes millions of payments for [Subscriptions](https://woocommerce.com/products/woocommerce-subscriptions/), webhooks for [WooCommerce](https://wordpress.org/plugins/woocommerce/), as well as emails and other events for a range of other plugins.
@@ -58,5 +86,13 @@ There you will find:
 
 Action Scheduler is developed and maintained by [Automattic](http://automattic.com/).
 
-## Changelog ##
+## Development
+
+* `composer install` – install Action Scheduler into `vendor/` (the `vendor/` folder is committed because WordPress.org needs it).
+* `composer build` – rebuild the autoloader and the translation template (needs WP-CLI).
+* Releases are published to WordPress.org by the GitHub Action in `.github/workflows/deploy.yml` when a GitHub release is published.
+* See [AGENTS.md](AGENTS.md) for the rules to keep code, changelog and readme files in sync.
+
+## Changelog
+
 [View Changelog](CHANGELOG.md)

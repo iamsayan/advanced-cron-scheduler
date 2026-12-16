@@ -103,7 +103,15 @@ class Settings
 			'advanced-cron-scheduler'
 		);
 
-		register_setting( 'acswp_settings', 'acswp_settings' );
+		register_setting(
+			'acswp_settings',
+			'acswp_settings',
+			[
+				'type'              => 'array',
+				'sanitize_callback' => [ $this, 'sanitize_settings' ],
+				'default'           => [],
+			]
+		);
 
 		foreach ( $fields as $field => $name ) {
 			if ( ! empty( $name ) ) {
@@ -116,6 +124,53 @@ class Settings
 				);
 			}
 		}
+	}
+
+	/**
+	 * Sanitize the settings before they are saved.
+	 *
+	 * Only known keys are kept, checkboxes become 1, numbers become positive
+	 * integers (empty means "use the Action Scheduler default") and the
+	 * retention unit must be one of the allowed units.
+	 *
+	 * @param mixed $input Raw settings from the form.
+	 * @return array
+	 */
+	public function sanitize_settings( $input ) {
+		$input     = is_array( $input ) ? $input : [];
+		$sanitized = [];
+
+		foreach ( [ 'admin_bar', 'unique_action', 'disable_past_due_checking' ] as $key ) {
+			if ( ! empty( $input[ $key ] ) ) {
+				$sanitized[ $key ] = 1;
+			}
+		}
+
+		// Minimum values. The timeout is in seconds: a very small value makes
+		// Action Scheduler reset actions that are still running, so they run twice.
+		$numbers = [
+			'data_retention_period' => 1,
+			'queue_batch_size'      => 1,
+			'concurrent_batches'    => 1,
+			'timeout'               => 60,
+			'time_limit'            => 10,
+		];
+
+		foreach ( $numbers as $key => $min ) {
+			if ( isset( $input[ $key ] ) && '' !== $input[ $key ] ) {
+				$value = absint( $input[ $key ] );
+				if ( $value > 0 ) {
+					$sanitized[ $key ] = max( $min, $value );
+				}
+			}
+		}
+
+		$units = [ 'minutes', 'hours', 'days', 'weeks', 'months', 'years' ];
+		if ( isset( $input['data_retention_unit'] ) && in_array( $input['data_retention_unit'], $units, true ) ) {
+			$sanitized['data_retention_unit'] = $input['data_retention_unit'];
+		}
+
+		return $sanitized;
 	}
 
 	/* 
@@ -131,7 +186,7 @@ class Settings
 	 */
 	public function admin_bar_field() { ?>
 		<div class="acswp-settings">
-			<label><input type="checkbox" name="acswp_settings[admin_bar]" value="1" <?php checked( $this->get_settings( 'admin_bar' ), 1 ); ?> /> <?php esc_html_e( 'Show Action Schedular Link in Admin Bar', 'migrate-wp-cron-to-action-scheduler' ); ?></label>
+			<label><input type="checkbox" name="acswp_settings[admin_bar]" value="1" <?php checked( $this->get_settings( 'admin_bar' ), 1 ); ?> /> <?php esc_html_e( 'Show Action Scheduler Link in Admin Bar', 'migrate-wp-cron-to-action-scheduler' ); ?></label>
 		</div>
 		<?php
 	}
@@ -162,7 +217,7 @@ class Settings
 	public function data_retention_period_field() { ?>
 		<div class="acswp-settings">
 			<div style="display: flex;">
-				<input type="number" name="acswp_settings[data_retention_period]" placeholder="30" value="<?php echo esc_attr( $this->get_settings( 'data_retention_period' ) ); ?>" style="width: 100px;" />
+				<input type="number" min="1" name="acswp_settings[data_retention_period]" placeholder="30" value="<?php echo esc_attr( $this->get_settings( 'data_retention_period' ) ); ?>" style="width: 100px;" />
 				<select name="acswp_settings[data_retention_unit]">
 					<?php
 					$units = [
@@ -196,7 +251,7 @@ class Settings
 	 */
 	public function queue_batch_size_field() { ?>
 		<div class="acswp-settings">
-			<input type="number" min="25" name="acswp_settings[queue_batch_size]" placeholder="25" value="<?php echo esc_attr( $this->get_settings( 'queue_batch_size' ) ); ?>" style="width: 100px;" />
+			<input type="number" min="1" name="acswp_settings[queue_batch_size]" placeholder="25" value="<?php echo esc_attr( $this->get_settings( 'queue_batch_size' ) ); ?>" style="width: 100px;" />
 			<small><?= esc_html__( 'By default, Action Scheduler claims a batch of 25 actions. This small batch size is because the default time limit is only 30 seconds. However, if your actions are processing very quickly use this field to increase the batch size.', 'migrate-wp-cron-to-action-scheduler' ); ?></small>
 		</div>
 		<?php
@@ -219,8 +274,8 @@ class Settings
 	public function timeout_field() {
 		?>
 		<div class="acswp-settings">
-			<input type="number" min="5" name="acswp_settings[timeout]" placeholder="5" value="<?php echo esc_attr( $this->get_settings( 'timeout' ) ); ?>" style="width: 100px;" />
-			<small><?= esc_html__( 'By default Action scheduler reset actions claimed for more than 5 minutes (300 seconds). Because we are increasing the batch size, we also want to increase the amount of time given to queues before reseting claimed actions.', 'migrate-wp-cron-to-action-scheduler' ); ?></small>
+			<span><input type="number" min="60" name="acswp_settings[timeout]" placeholder="300" value="<?php echo esc_attr( $this->get_settings( 'timeout' ) ); ?>" style="width: 100px;" /> <?php esc_html_e( 'seconds', 'migrate-wp-cron-to-action-scheduler' ); ?></span>
+			<small><?= esc_html__( 'Value in seconds (minimum 60). By default Action Scheduler resets actions claimed for more than 5 minutes (300 seconds). If you increase the batch size or time limit, also increase this value so running actions are not reset before they finish.', 'migrate-wp-cron-to-action-scheduler' ); ?></small>
 		</div>
 		<?php
 	}
@@ -231,7 +286,7 @@ class Settings
 	public function time_limit_field() {
 		?>
 		<div class="acswp-settings">
-			<input type="number" min="30" name="acswp_settings[time_limit]" placeholder="30" value="<?php echo esc_attr( $this->get_settings( 'time_limit' ) ); ?>" style="width: 100px;" />
+			<span><input type="number" min="10" name="acswp_settings[time_limit]" placeholder="30" value="<?php echo esc_attr( $this->get_settings( 'time_limit' ) ); ?>" style="width: 100px;" /> <?php esc_html_e( 'seconds', 'migrate-wp-cron-to-action-scheduler' ); ?></span>
 			<small><?= esc_html__( 'By default, Action Scheduler will only process actions for a maximum of 30 seconds in each request. This time limit minimises the risk of a script timeout on unknown hosting environments, some of which enforce 30 second timeouts. If your host supports time limits longer than this for web requests, use this field to increase this time limit. This allows more actions to be processed in each request and reduces the lag between processing each queue, greatly speeding up the processing rate of scheduled actions.', 'migrate-wp-cron-to-action-scheduler' ); ?></small>
 		</div>
 		<?php

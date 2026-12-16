@@ -141,7 +141,6 @@ trait HelperFunctions
 			'wp_scheduled_delete',
 			'delete_expired_transients',
 			'wp_scheduled_auto_draft_delete',
-			'recovery_mode_clean_expired_keys',
         ] );
     
         array_push( $hooks, 'action_scheduler_run_queue' );

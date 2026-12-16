@@ -10,6 +10,8 @@
 
 namespace ACSWP\Plugin\Base;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Base Controller class.
  */

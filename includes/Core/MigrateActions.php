@@ -33,166 +33,156 @@ class MigrateActions
 
 	/**
 	 * Migrate old Crons.
+	 *
+	 * Moves every non-protected WP Cron event into Action Scheduler. The WP Cron
+	 * entry is removed only when the event is safely in Action Scheduler, so an
+	 * event is never lost and never left in both places (which ran it twice).
 	 */
 	public function migrate_old_crons() {
-        global $wp_version;
-        if ( version_compare( $wp_version, '5.2.0', '<' ) ) {
-            return;
-        }
+		if ( ! $this->is_as_ready() ) {
+			return;
+		}
 
 		$crons = _get_cron_array();
-        if ( empty( $crons ) || ! is_array( $crons ) ) {
-            return;
-        }
+		if ( empty( $crons ) || ! is_array( $crons ) ) {
+			return;
+		}
 
-        $protected_hooks = $this->get_protected_hooks();
-        
-        foreach ( $crons as $timestamp => $hooks ) {
-            if ( ! is_array( $hooks ) ) {
-                continue;
-            }
+		$protected_hooks = $this->get_protected_hooks();
+		$changed         = false;
 
-            foreach ( $hooks as $hook => $schedules ) {
-                // Skip protected hooks early
-                if ( in_array( $hook, $protected_hooks, true ) ) {
-                    continue;
-                }
+		foreach ( $crons as $timestamp => $hooks ) {
+			if ( ! is_array( $hooks ) ) {
+				continue;
+			}
 
-                foreach ( $schedules as $info ) {
-                    if ( ! is_array( $info ) || ! isset( $info['args'] ) ) {
-                        continue;
-                    }
+			foreach ( $hooks as $hook => $schedules ) {
+				// Skip protected hooks early.
+				if ( in_array( $hook, $protected_hooks, true ) || ! is_array( $schedules ) ) {
+					continue;
+				}
 
-                    // Handle recurring events
-                    if ( ! empty( $info['schedule'] ) && isset( $info['interval'] ) ) {
-                        $this->maybe_set_recurring_action( $timestamp, $hook, $info );
-                        continue;
-                    }
+				foreach ( $schedules as $key => $info ) {
+					if ( ! is_array( $info ) || ! isset( $info['args'] ) ) {
+						continue;
+					}
 
-                    // Handle one-time events
-                    $this->maybe_set_single_action( $timestamp, $hook, $info );
-                }
-            }
-        }
+					$args = (array) $info['args'];
+
+					if ( ! empty( $info['schedule'] ) && ! empty( $info['interval'] ) ) {
+						// Recurring event.
+						$migrated = $this->has_next_action( $hook, $args )
+							|| $this->set_recurring_action( (int) $timestamp, (int) $info['interval'], $hook, $args );
+					} else {
+						// One-time event.
+						$migrated = ! empty( $this->get_next_action_by_data( $hook, $args, (int) $timestamp ) )
+							|| $this->set_single_action( (int) $timestamp, $hook, $args );
+					}
+
+					if ( $migrated ) {
+						unset( $crons[ $timestamp ][ $hook ][ $key ] );
+						$changed = true;
+					}
+				}
+
+				if ( empty( $crons[ $timestamp ][ $hook ] ) ) {
+					unset( $crons[ $timestamp ][ $hook ] );
+				}
+			}
+
+			if ( empty( $crons[ $timestamp ] ) ) {
+				unset( $crons[ $timestamp ] );
+			}
+		}
+
+		if ( $changed ) {
+			_set_cron_array( $crons );
+		}
 	}
-
-    /**
-	 * Re-Generate crons.
-	 */
-    public function regenerate_crons() {
-        global $wpdb, $wp_version;
-        if ( version_compare( $wp_version, '5.2.0', '<' ) ) {
-            return;
-        }
-
-        $statement = $wpdb->prepare( "SELECT a.action_id, a.hook, a.scheduled_date_gmt, g.slug AS `group` FROM {$wpdb->actionscheduler_actions} a LEFT JOIN {$wpdb->actionscheduler_groups} g ON a.group_id=g.group_id WHERE a.status=%s AND g.slug=%s", 'pending', 'mwpcac' );
-        $values    = $wpdb->get_results( $statement, ARRAY_A ); // PHPCS:ignore WordPress.DB.PreparedSQL.NotPrepared
-        
-        foreach ( $values as $key => $value ) {
-            $action = $this->get_action( $value['action_id'] );
-            if ( ! $action ) {
-                continue;
-            }
-
-            $values[ $key ]['args']     = $action->get_args();
-            $values[ $key ]['schedule'] = false;
-            $values[ $key ]['interval'] = 0;
-
-            $schedule = $action->get_schedule();
-            if ( $schedule && method_exists( $schedule, 'get_recurrence' ) ) {
-                $recurrence                 = (int) $schedule->get_recurrence();
-                $values[ $key ]['schedule'] = $this->get_schedule_by_interval( $recurrence );
-                $values[ $key ]['interval'] = $recurrence;
-            }
-        }
-
-        foreach ( $values as $value ) {
-            $this->generate_wp_cron( strtotime( $value['scheduled_date_gmt'] ), $value['hook'], $value['args'], $value['schedule'], $value['interval'] );
-            $this->cancel_scheduled_action( $value['action_id'] );
-        }
-	}
-
-    /**
-     * Generate new single cron.
-     *
-     * @param int            $timestamp Timestamp for when to run the event.
-     * @param string         $hook      Action hook, the execution of which will be unscheduled.
-     * @param array          $args      Arguments to pass to the hook's callback function.
-     * @param string|false   $schedule  Schedule.
-     * @param int|null       $interval  Interval.
-     */
-    private function generate_wp_cron( $timestamp, $hook, $args, $schedule, $interval ) {
-        // get crons
-        $crons = _get_cron_array();
-        if ( ! is_array( $crons ) ) {
-            $crons = [];
-        }
-    
-        // get keys
-        $key = md5( serialize( $args ) ); // PHPCS:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
-
-        $cron = [
-            'schedule' => $schedule,
-            'args'     => $args,
-        ];
-
-        if ( ! empty( $interval ) ) {
-            $cron['interval'] = $interval;
-        }
-        
-        $crons[ $timestamp ][ $hook ][ $key ] = $cron;
-
-        uksort( $crons, 'strnatcasecmp' );
-    
-        // set cron array
-        _set_cron_array( $crons );
-    }
 
 	/**
-     * Remove WP Cron Event.
-     *
-     * @param int       $timestamp Timestamp for when to run the event.
-     * @param string    $hook      Action hook, the execution of which will be unscheduled.
-     * @param array     $args      Arguments to pass to the hook's callback function.
-     */
-    private function remove_wp_cron( $timestamp, $hook, $args ) {
-        // get crons
-        $crons = _get_cron_array();
-    
-        // get keys
-        $key = md5( serialize( $args ) ); // PHPCS:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
-        
-        unset( $crons[ $timestamp ][ $hook ][ $key ] );
-        
-        if ( empty( $crons[ $timestamp ][ $hook ] ) ) {
-            unset( $crons[ $timestamp ][ $hook ] );
-        }
+	 * Re-Generate crons.
+	 *
+	 * Moves every pending action of this plugin back to WP Cron when the plugin
+	 * is deactivated. Uses the Action Scheduler API instead of a raw SQL query,
+	 * so it works with every Action Scheduler data store.
+	 */
+	public function regenerate_crons() {
+		if ( ! $this->is_as_ready() ) {
+			return;
+		}
 
-        if ( empty( $crons[ $timestamp ] ) ) {
-            unset( $crons[ $timestamp ] );
-        }
-    
-        // set cron array
-        _set_cron_array( $crons );
-    }
+		$action_ids = $this->get_next_actions( [
+			'per_page' => -1,
+			'orderby'  => 'none',
+		] );
 
-    /**
-     * Handle recurring action migration
-     */
-    private function maybe_set_recurring_action( $timestamp, $hook, $info ) {
-        if ( ! $this->has_next_action( $hook, $info['args'] ) ) {
-            $this->set_recurring_action( $timestamp, $info['interval'], $hook, $info['args'] );
-            $this->remove_wp_cron( $timestamp, $hook, $info['args'] );
-        }
-    }
+		if ( empty( $action_ids ) ) {
+			return;
+		}
 
-    /**
-     * Handle single action migration
-     */
-    private function maybe_set_single_action( $timestamp, $hook, $info ) {
-        if ( empty( $this->get_next_action_by_data( $hook, $info['args'], $timestamp ) ) ) {
-            $this->set_single_action( $timestamp, $hook, $info['args'] );
-            $this->remove_wp_cron( $timestamp, $hook, $info['args'] );
-        }
-    }
+		$crons = _get_cron_array();
+		if ( ! is_array( $crons ) ) {
+			$crons = [];
+		}
+
+		$moved = [];
+
+		foreach ( $action_ids as $action_id ) {
+			$action = $this->get_action( $action_id );
+			if ( ! $action || ! $action->get_hook() ) {
+				continue;
+			}
+
+			$schedule = $action->get_schedule();
+			$date     = $schedule ? $schedule->get_date() : null;
+			if ( ! $date ) {
+				continue;
+			}
+
+			$timestamp = (int) $date->getTimestamp();
+			$hook      = $action->get_hook();
+			$args      = (array) $action->get_args();
+			$cron      = [
+				'schedule' => false,
+				'args'     => $args,
+			];
+
+			if ( $schedule->is_recurring() && method_exists( $schedule, 'get_recurrence' ) ) {
+				$recurrence = (int) $schedule->get_recurrence();
+				$name       = $this->get_schedule_by_interval( $recurrence );
+
+				if ( $recurrence > 0 && $name ) {
+					$cron['schedule'] = $name;
+					$cron['interval'] = $recurrence;
+				}
+			}
+
+			$key = md5( serialize( $args ) ); // PHPCS:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+			$crons[ $timestamp ][ $hook ][ $key ] = $cron;
+			$moved[] = $action_id;
+		}
+
+		if ( empty( $moved ) ) {
+			return;
+		}
+
+		ksort( $crons, SORT_NUMERIC );
+
+		// Cancel the actions only if WP Cron was saved, so nothing is lost.
+		if ( true === _set_cron_array( $crons ) ) {
+			foreach ( $moved as $action_id ) {
+				$this->cancel_scheduled_action( $action_id );
+			}
+		}
+	}
+
+	/**
+	 * Whether the Action Scheduler API can be used now.
+	 *
+	 * @return bool
+	 */
+	private function is_as_ready() {
+		return class_exists( 'ActionScheduler' ) && \ActionScheduler::is_initialized();
+	}
 }

@@ -3,36 +3,71 @@ name: Deploy to WordPress.org
 on:
   release:
     types: [published]
-    
+
+# Needed to upload the zip to the GitHub release.
+permissions:
+  contents: write
+
+# Never run two SVN deploys at the same time.
+concurrency:
+  group: wporg-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: New release
     runs-on: ubuntu-latest
     environment: wp.org plugin
-    
-    steps:
-    - name: Install Subversion
-      run: sudo apt-get install subversion
-      
-    - name: Checkout code
-      uses: actions/checkout@v4
+    env:
+      SLUG: migrate-wp-cron-to-action-scheduler
+      MAIN_FILE: migrate-wp-cron-to-action-scheduler.php
+      TAG: ${{ github.event.release.tag_name }}
 
-    - name: WordPress Plugin Deploy
-      id: deploy
-      uses: 10up/action-wordpress-plugin-deploy@stable
-      with:
-        generate-zip: true
-      env:
-        SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
-        SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
-        SLUG: migrate-wp-cron-to-action-scheduler
-        
-    - name: Upload release asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ github.event.release.upload_url }}
-        asset_path: ${{ steps.deploy.outputs.zip-path }}
-        asset_name: ${{ github.event.repository.name }}.zip
-        asset_content_type: application/zip
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Stop the deploy if the release tag, plugin header, plugin class,
+      # readme.txt and CHANGELOG.md do not all agree on the version.
+      - name: Check version numbers
+        run: |
+          VERSION="${TAG#v}"
+          HEADER=$(grep -m1 -E '^\s*\*\s*Version:' "$MAIN_FILE" | awk '{print $NF}')
+          CLASS=$(grep -m1 -E 'public \$version' "$MAIN_FILE" | sed -E "s/.*'([^']+)'.*/\1/")
+          STABLE=$(grep -m1 -E '^Stable tag:' readme.txt | awk '{print $NF}')
+          echo "Tag: $VERSION | Header: $HEADER | Class: $CLASS | Stable tag: $STABLE"
+          FAIL=0
+          [ "$HEADER" = "$VERSION" ] || { echo "::error::Plugin header Version ($HEADER) does not match tag ($VERSION)"; FAIL=1; }
+          [ "$CLASS" = "$VERSION" ] || { echo "::error::ACSWP::\$version ($CLASS) does not match tag ($VERSION)"; FAIL=1; }
+          [ "$STABLE" = "$VERSION" ] || { echo "::error::readme.txt Stable tag ($STABLE) does not match tag ($VERSION)"; FAIL=1; }
+          grep -q "^= $VERSION =" readme.txt || { echo "::error::readme.txt has no changelog entry for $VERSION"; FAIL=1; }
+          grep -q "^## $VERSION" CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for $VERSION"; FAIL=1; }
+          exit $FAIL
+
+      - name: Check PHP syntax
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Install Subversion
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y subversion
+
+      - name: WordPress Plugin Deploy
+        id: deploy
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        with:
+          generate-zip: true
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+
+      # actions/upload-release-asset is archived; use the GitHub CLI instead.
+      - name: Upload release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
+          ASSET_NAME: ${{ github.event.repository.name }}.zip
+        run: |
+          cp "$ZIP_PATH" "$RUNNER_TEMP/$ASSET_NAME"
+          gh release upload "$TAG" "$RUNNER_TEMP/$ASSET_NAME" --clobber

@@ -26,7 +26,7 @@ class Localization extends BaseController
 	 * Register functions.
 	 */
 	public function register() {
-		$this->action( 'plugins_loaded', 'load_textdomain' );
+		$this->action( 'init', 'load_textdomain' );
 	}
 
 	/**

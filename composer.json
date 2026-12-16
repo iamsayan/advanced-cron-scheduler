@@ -37,9 +37,11 @@
         ]
 	},
     "config": {
-        "optimize-autoloader": true
+        "optimize-autoloader": true,
+        "platform-check": false
     },
     "require": {
-        "woocommerce/action-scheduler": "^3.4"
+        "php": ">=7.2",
+        "woocommerce/action-scheduler": "^3.9.3"
     }
 }
