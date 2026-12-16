@@ -113,6 +113,12 @@ the WP Cron behavior, the plugin:
 
 The canceled next run shows as **Canceled** on the Scheduled Actions screen.
 
+With [Enable Unique Actions](../settings/overview.md#enable-unique-actions)
+on, Action Scheduler keeps the running action's unique key until it finishes.
+The plugin then also cancels the running action when its callback stops it, so
+the callback can schedule the same event again. Its log shows "action
+canceled" followed by "action complete" (or "action complete via …").
+
 ## Running the events
 
 The plugin does not hook `pre_get_ready_cron_jobs`. `wp-cron.php` runs only

@@ -611,6 +611,20 @@ class Connection
 
         $this->running['stop'] = true;
 
+        // With unique actions, Action Scheduler (4.0+) keeps the action's
+        // unique key until it is complete, so the callback could not schedule
+        // the same event again (for example with a new interval). Cancelling
+        // the running action releases the key; Action Scheduler still marks it
+        // complete or failed when the callback returns.
+        if ( $this->is_unique_action() ) {
+            try {
+                $this->cancel_scheduled_action( $this->running['id'] );
+            } catch ( \Exception $e ) {
+                // The action is gone; nothing to release.
+                unset( $e );
+            }
+        }
+
         return true;
     }
 
