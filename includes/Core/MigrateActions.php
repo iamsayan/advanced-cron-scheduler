@@ -73,6 +73,7 @@ class MigrateActions
 					if ( $this->tables_exist() ) {
 						$this->regenerate_crons();
 					}
+					$this->remove_queue_runner_event();
 				}
 			);
 
@@ -80,6 +81,21 @@ class MigrateActions
 		}
 
 		$this->regenerate_crons();
+		$this->remove_queue_runner_event();
+	}
+
+	/**
+	 * Remove Action Scheduler's own WP Cron event.
+	 *
+	 * Action Scheduler adds `action_scheduler_run_queue` to WP Cron with its
+	 * own `every_minute` schedule and never removes it. Once the plugin is
+	 * inactive that schedule no longer exists, so WP Cron fails to reschedule
+	 * the event on every run ("Event schedule does not exist" in the error
+	 * log). If another plugin still uses Action Scheduler, it adds the event
+	 * again on the next page load.
+	 */
+	private function remove_queue_runner_event() {
+		wp_unschedule_hook( 'action_scheduler_run_queue' );
 	}
 
 	/**
@@ -127,8 +143,10 @@ class MigrateActions
 					$args = $info['args'];
 
 					if ( ! empty( $info['schedule'] ) && ! empty( $info['interval'] ) ) {
-						// Recurring event.
-						$migrated = $this->has_next_action( $hook, $args )
+						// Recurring event. Only a recurring action counts as already
+						// migrated: a pending single action with the same hook and
+						// arguments must not make the recurring event disappear.
+						$migrated = $this->has_recurring_action( $hook, $args )
 							|| $this->set_recurring_action( (int) $timestamp, (int) $info['interval'], $hook, $args );
 					} else {
 						// One-time event.

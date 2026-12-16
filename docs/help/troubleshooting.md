@@ -79,6 +79,15 @@ Both need a user who can manage options, usually an administrator. The
 **Tasks** link also needs [Show Admin Bar](../settings/overview.md#show-admin-bar)
 turned on.
 
+## "Event schedule does not exist" in the error log
+
+The PHP error log shows lines like `Cron reschedule event error for hook:
+action_scheduler_run_queue, Error code: invalid_schedule`. Action Scheduler's
+WP Cron event was left behind by an older version of the plugin, which did not
+remove it on deactivation. Activate and deactivate the plugin again, or
+install [WP Crontrol](https://wordpress.org/plugins/wp-crontrol/) and delete
+the `action_scheduler_run_queue` event.
+
 ## The plugin turned itself off after activation
 
 Your site is older than WordPress 6.5 or PHP 7.2. See

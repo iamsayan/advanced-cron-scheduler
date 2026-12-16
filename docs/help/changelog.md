@@ -41,6 +41,8 @@ Release date: 16th December, 2026
 **Activation and deactivation**
 
 - Migration removed WP Cron events even when Action Scheduler failed to store them, and left duplicates in WP Cron when the action already existed.
+- A repeating event was removed during migration when a one-time action with the same hook and arguments was already pending.
+- After deactivation, WP Cron logged "Event schedule does not exist" for `action_scheduler_run_queue` on every run.
 - Events were not moved when the plugin was activated or deactivated with WP-CLI.
 - Moving events back to WP Cron uses the Action Scheduler API instead of a raw SQL query, and only cancels the actions after WP Cron is saved.
 - On multisite, network deactivation moved the events back on the main site only, so the events of all other sites were lost. Network activation now moves the events of every site.

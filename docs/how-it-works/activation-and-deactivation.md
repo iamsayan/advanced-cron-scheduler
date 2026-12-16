@@ -18,6 +18,8 @@ The plugin goes through every event in WP Cron:
 
 If the same task already exists in Action Scheduler, the plugin does not add
 it again. It only removes the WP Cron copy, so the task does not run twice.
+For a repeating event, only a repeating action counts: a one-time action with
+the same hook and arguments does not replace it.
 
 If Action Scheduler cannot save an action, the event stays in WP Cron and
 keeps running there.
@@ -34,6 +36,12 @@ keeps running there.
 > A repeating action whose interval matches no WP Cron schedule comes back as
 > a one-time event. This happens when the plugin that added the custom
 > schedule is not active any more.
+
+The plugin also removes Action Scheduler's own WP Cron event,
+`action_scheduler_run_queue`. Its "Every minute" schedule disappears with the
+plugin, and WordPress would log `Event schedule does not exist` for it on every
+WP Cron run. If another plugin, such as WooCommerce, still uses Action
+Scheduler, that plugin adds the event again on the next page load.
 
 The plugin also stops catching WP Cron calls for the rest of that request.
 So plugins you deactivate at the same time (with **Bulk actions →

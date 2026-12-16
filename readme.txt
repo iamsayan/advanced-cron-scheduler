@@ -137,6 +137,8 @@ Release Date: 16th December, 2026
 * Fixed: Possible division-by-zero fatal error when rescheduling an event without an interval.
 * Fixed: PHP error when another plugin cancelled an event through the `schedule_event` filter.
 * Fixed: Migration removed WP Cron events even when Action Scheduler failed to store them, and left duplicates in WP Cron when the action already existed.
+* Fixed: A repeating event was removed during migration when a one-time action with the same hook and arguments was already pending.
+* Fixed: After deactivation, WP Cron logged "Event schedule does not exist" for `action_scheduler_run_queue` on every run.
 * Fixed: Events were not migrated or moved back to WP Cron when the plugin was activated or deactivated with WP-CLI.
 * Fixed: Moving events back to WP Cron on deactivation now uses the Action Scheduler API instead of a raw SQL query, and only cancels the actions after WP Cron is saved.
 * Fixed: Events with object arguments or arguments longer than 8000 characters broke in Action Scheduler, which stores arguments as JSON. They now stay in WP Cron.

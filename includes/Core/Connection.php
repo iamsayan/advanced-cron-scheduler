@@ -414,34 +414,6 @@ class Connection
     }
 
     /**
-     * Whether a pending or running recurring action with this hook and
-     * arguments exists. Single actions with the same data do not block a new
-     * recurring event, like in WordPress core.
-     *
-     * @param string $hook Action hook.
-     * @param array  $args Arguments.
-     * @return bool
-     */
-    private function has_recurring_action( $hook, $args ) {
-        $ids = $this->get_next_actions( [
-            'hook'     => $hook,
-            'args'     => $args,
-            'status'   => [ \ActionScheduler_Store::STATUS_PENDING, \ActionScheduler_Store::STATUS_RUNNING ],
-            'per_page' => -1,
-            'orderby'  => 'none',
-        ] );
-
-        foreach ( (array) $ids as $action_id ) {
-            $schedule = $this->get_schedule( $action_id );
-            if ( $schedule && $schedule->is_recurring() ) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Remove events of a hook that are still stored in WP Cron (for example
      * events that were added before the plugin was active).
      *

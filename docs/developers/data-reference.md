@@ -52,7 +52,7 @@ Only keys with a value are saved. A missing key means "use the default".
 
 | When | What |
 | --- | --- |
-| Deactivation | Pending `mwpcac` actions are moved back to WP Cron and canceled. The notice options and `acswp_plugin_installed_time` are deleted. Settings stay. |
+| Deactivation | Pending `mwpcac` actions are moved back to WP Cron and canceled. The `action_scheduler_run_queue` WP Cron event is removed. The notice options and `acswp_plugin_installed_time` are deleted. Settings stay. |
 | Deletion (uninstall) | All options above, including `acswp_settings`, and the transient. On multisite, on every site. |
 | Never | Action Scheduler's tables and logs. Other plugins may use them. |
 

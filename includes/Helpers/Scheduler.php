@@ -214,6 +214,46 @@ trait Scheduler
 	}
 
 	/**
+	 * Whether a pending or running recurring action with this hook and
+	 * arguments exists. Single actions with the same data do not block a new
+	 * recurring event, like in WordPress core.
+	 *
+	 * @param string $hook Action hook.
+	 * @param array  $args Arguments.
+	 * @return bool
+	 */
+	protected function has_recurring_action( $hook, $args ) {
+	    $ids = $this->get_next_actions( [
+	        'hook'     => $hook,
+	        'args'     => $args,
+	        'status'   => [ \ActionScheduler_Store::STATUS_PENDING, \ActionScheduler_Store::STATUS_RUNNING ],
+	        'per_page' => -1,
+	        'orderby'  => 'none',
+	    ] );
+
+	    foreach ( (array) $ids as $action_id ) {
+	        $schedule = $this->get_action_schedule( $action_id );
+	        if ( $schedule && $schedule->is_recurring() ) {
+	            return true;
+	        }
+	    }
+
+	    return false;
+	}
+
+	/**
+	 * Get the schedule of an action.
+	 *
+	 * @param int $action_id Action ID.
+	 * @return \ActionScheduler_Schedule|false
+	 */
+	private function get_action_schedule( $action_id ) {
+		$action = \ActionScheduler::store()->fetch_action( $action_id );
+
+		return $action ? $action->get_schedule() : false;
+	}
+
+	/**
 	 * Get next scheduled actions by data
 	 *
 	 * @param  string  $hook   Action Hook.
