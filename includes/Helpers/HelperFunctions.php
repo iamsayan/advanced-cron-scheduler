@@ -137,6 +137,7 @@ trait HelperFunctions
 			'wp_update_themes',
 			'wp_https_detection',
 			'wp_site_health_scheduled_check',
+			'acf_update_site_health_data', // ACF checks WP Cron before this plugin loads.
 			'recovery_mode_clean_expired_keys',
 			'wp_scheduled_delete',
 			'delete_expired_transients',

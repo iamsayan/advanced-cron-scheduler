@@ -4,6 +4,12 @@
 > **In short:** what changed in each version. The newest version is on top.
 > The same list is in `CHANGELOG.md` and in the plugin's `readme.txt`.
 
+## 1.1.6
+
+### Bug fixes
+
+The daily Advanced Custom Fields Site Health check stays in WP Cron so ACF can find it before Advanced Cron Scheduler loads.
+
 ## 1.1.5
 
 Release date: 16th December, 2026

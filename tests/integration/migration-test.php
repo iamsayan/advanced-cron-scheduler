@@ -31,11 +31,24 @@ acswp_run_test(
 			'schedule' => false,
 			'args'     => [ 'x' ],
 		];
+		// ACF can schedule its daily check before our cron filters load.
+		$acf_hook = 'acf_update_site_health_data';
+		$acf_key  = md5( serialize( [] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		$crons[ $now - 60 ][ $acf_hook ][ $acf_key ] = [
+			'schedule' => 'daily',
+			'args'     => [],
+			'interval' => DAY_IN_SECONDS,
+		];
 		ksort( $crons );
 		_set_cron_array( $crons );
 
 		$migrate = new ACSWP\Plugin\Core\MigrateActions();
 		$migrate->migrate_old_crons();
+
+		acswp_check( 'ACF Site Health stays in WP Cron on activation', 1 === acswp_in_wp_cron( $acf_hook ) && 0 === count( acswp_pending( $acf_hook ) ) );
+		acswp_check( 'WP Cron can reschedule the ACF check', true === wp_reschedule_event( $now - 60, 'daily', $acf_hook, [], true ) );
+		wp_unschedule_event( $now - 60, $acf_hook );
+		acswp_check( 'the next request can see one native ACF check', 1 === acswp_in_wp_cron( $acf_hook ) && 0 === count( acswp_pending( $acf_hook ) ) );
 
 		$recurring = 0;
 		foreach ( acswp_pending( 'acswp_t_mig' ) as $action ) {

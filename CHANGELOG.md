@@ -4,6 +4,10 @@ If you like Advanced Cron Scheduler plugin, please take a moment to [give a 5-st
 
 All notable changes to this project will be documented in this file.
 
+## 1.1.6
+
+* Fixed: The daily Advanced Custom Fields Site Health check stays in WP Cron so ACF can find it before Advanced Cron Scheduler loads.
+
 ## 1.1.5
 Release Date: 16th December, 2026
 

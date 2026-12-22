@@ -1,7 +1,7 @@
 # Events kept in WP Cron
 
 > [!TIP]
-> **In short:** a few WordPress core tasks, and events Action Scheduler cannot
+> **In short:** WordPress update checks, the ACF Site Health check and events Action Scheduler cannot
 > store safely, stay in WP Cron. They keep running there as before.
 
 ## Protected core hooks
@@ -53,6 +53,16 @@ Cron and run there.
 
 `wp_next_scheduled()`, `wp_unschedule_event()`, `wp_clear_scheduled_hook()`
 and `wp_unschedule_hook()` still find and remove events left in WP Cron.
+
+## Advanced Custom Fields
+
+ACF can check for its daily event before Advanced Cron Scheduler loads. Keeping
+the event in WP Cron lets ACF find it on the next request.
+
+If you upgraded from an earlier version, check for an existing scheduled action
+named `acf_update_site_health_data` in the `mwpcac` group. This change does
+not cancel existing actions. If you see two schedules, confirm that WP Cron
+has the daily event before cancelling the duplicate in Scheduled Actions.
 
 ## How to see what is still in WP Cron
 

@@ -30,7 +30,7 @@ Useful options:
 WP Cron and Action Scheduler both depend on site visits. On a site with few
 visits, or with `DISABLE_WP_CRON` set, add a real cron job on your server.
 
-This runs WP Cron (and so the protected core tasks and Action Scheduler's
+This runs WP Cron (and so the protected tasks and Action Scheduler's
 queue runner) every minute:
 
 ```bash
