@@ -5,7 +5,7 @@ Advanced Cron Scheduler moves your site's scheduled tasks (WP Cron events) to
 WordPress. Every run is logged, failed tasks are easy to find, and the queue
 can be tuned for busy sites.
 
-These docs describe version **1.1.5**. Start with
+These docs describe version **1.1.6**. Start with
 [Introduction](getting-started/introduction.md) if you are new to the plugin,
 or jump to a topic below.
 

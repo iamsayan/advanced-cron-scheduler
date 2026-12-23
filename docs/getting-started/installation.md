@@ -31,8 +31,10 @@ settings and the **Scheduled Actions** screen.
 4. Click **Activate**.
 
 After activation, WordPress shows a green notice: "Thanks for installing
-Advanced Cron Scheduler v1.1.5 plugin. Click here to view Action Scheduler
-tasks." Click **here** to open the **Scheduled Actions** screen.
+Advanced Cron Scheduler v1.1.6. Open the settings or view your scheduled
+tasks." Click **Open the settings** to go to **Settings → Advanced
+Scheduler**, or **view your scheduled tasks** to open the **Scheduled
+Actions** screen.
 
 ## Install by uploading the plugin
 

@@ -16,6 +16,8 @@ Go to **Tools → Scheduled Actions** and click **Pending**.
 
 ## How the four settings work together
 
+They are on the **Performance** tab of **Settings → Advanced Scheduler**.
+
 1. About once a minute, WP Cron starts a queue run.
 2. The run claims a batch of due actions (**Queue Batch Size**) and runs them.
 3. It keeps taking batches until **Time Limit** is reached or no due actions

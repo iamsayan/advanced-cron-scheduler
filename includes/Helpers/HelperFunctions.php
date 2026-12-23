@@ -168,6 +168,26 @@ trait HelperFunctions
 	}
 
     /**
+	 * Address of the plugin's settings screen (Settings > Advanced Scheduler).
+	 *
+	 * @since 1.1.6
+	 * @return string Unescaped URL.
+	 */
+	protected function settings_url() {
+		return admin_url( 'options-general.php?page=advanced-cron-scheduler' );
+	}
+
+    /**
+	 * Address of Action Scheduler's own screen (Tools > Scheduled Actions).
+	 *
+	 * @since 1.1.6
+	 * @return string Unescaped URL.
+	 */
+	protected function tasks_url() {
+		return admin_url( 'tools.php?page=action-scheduler' );
+	}
+
+    /**
 	 * Get settings.
 	 */
 	protected function get_settings( $key, $default_value = null ) {

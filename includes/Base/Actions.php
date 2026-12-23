@@ -36,8 +36,8 @@ class Actions extends BaseController
 	 * Register settings link.
 	 */
 	public function settings_link( $links ) {
-		$links[] = '<a href="' . esc_url( admin_url( 'options-general.php?page=advanced-cron-scheduler' ) ) . '">' . esc_html__( 'Settings', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';
-		$links[] = '<a href="' . esc_url( admin_url( 'tools.php?page=action-scheduler' ) ) . '">' . esc_html__( 'Action Scheduler', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';
+		$links[] = '<a href="' . esc_url( $this->settings_url() ) . '">' . esc_html__( 'Settings', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';
+		$links[] = '<a href="' . esc_url( $this->tasks_url() ) . '">' . esc_html__( 'Action Scheduler', 'migrate-wp-cron-to-action-scheduler' ) . '</a>';
 		
 		return $links;
 	}

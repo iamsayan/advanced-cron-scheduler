@@ -45,8 +45,15 @@ class AdminNotice extends BaseController
 		if ( get_transient( 'acswp-show-notice-on-activation' ) !== false ) { ?>
 			<div class="notice notice-success">
 				<p><strong><?php
-				/* translators: %s: Plugin Name */ 
-				printf( wp_kses_post( __( 'Thanks for installing %1$s v%2$s plugin. Click <a href="%3$s">here</a> to view Action Scheduler tasks.', 'migrate-wp-cron-to-action-scheduler' ) ), 'Advanced Cron Scheduler', esc_html( ACSWP_VERSION ), esc_url( admin_url( 'tools.php?page=action-scheduler' ) ) ); ?></strong></p>
+				printf(
+					/* translators: 1: Plugin name, 2: Plugin version, 3: Link to the settings, 4: Link to the Scheduled Actions screen. */
+					esc_html__( 'Thanks for installing %1$s v%2$s. %3$s or %4$s.', 'migrate-wp-cron-to-action-scheduler' ),
+					'Advanced Cron Scheduler',
+					esc_html( ACSWP_VERSION ),
+					'<a href="' . esc_url( $this->settings_url() ) . '">' . esc_html__( 'Open the settings', 'migrate-wp-cron-to-action-scheduler' ) . '</a>',
+					'<a href="' . esc_url( $this->tasks_url() ) . '">' . esc_html__( 'view your scheduled tasks', 'migrate-wp-cron-to-action-scheduler' ) . '</a>'
+				);
+				?></strong></p>
 				<p><?php
 				printf(
 					/* translators: %s: Link to the quick start guide. */
