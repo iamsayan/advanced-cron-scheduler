@@ -18,6 +18,11 @@ Use any of these:
 - Click **Tasks** in the admin bar. Turn this link on with
   [Show Admin Bar](../settings/overview.md#show-admin-bar).
 
+Some plugins, such as WP Mail SMTP, WPForms and All in One SEO, hide this item
+from the **Tools** menu. Advanced Cron Scheduler adds it again. Developers can
+turn this off with the
+[`acswp/show_tasks_menu`](../developers/hooks.md#acswpshow_tasks_menu) filter.
+
 If WooCommerce is active, the same list is also under
 **WooCommerce → Status → Scheduled Actions**.
 

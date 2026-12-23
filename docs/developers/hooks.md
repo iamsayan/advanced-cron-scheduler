@@ -97,6 +97,20 @@ can manage options.
 | --- | --- | --- |
 | `$show` | `mixed` | The [Show Admin Bar](../settings/overview.md#show-admin-bar) setting (`1` or `null`). Cast to `bool`. |
 
+### `acswp/show_tasks_menu`
+
+Whether to add **Tools → Scheduled Actions** again when another plugin has
+hidden it. Return `false` to leave the menu item hidden. The screen still
+opens from the plugin's links.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$show` | `bool` | Default `true`. |
+
+```php
+add_filter( 'acswp/show_tasks_menu', '__return_false' );
+```
+
 ### `acswp/hide_sticky_rating_notice`
 
 Return `true` to never show the rating notice.

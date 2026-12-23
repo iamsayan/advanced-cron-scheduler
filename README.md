@@ -63,6 +63,7 @@ See [Hooks](docs/developers/hooks.md) for parameters and examples.
 * `acswp/protected_hooks` – array of hooks that must stay in WP Cron.
 * `acswp/unique_action` – force unique actions on or off.
 * `acswp/show_admin_bar_item` – show or hide the admin bar link.
+* `acswp/show_tasks_menu` – whether to add **Tools > Scheduled Actions** again when another plugin hides it.
 * `acswp/hide_sticky_rating_notice`, `acswp/hide_sticky_donate_notice` – hide the admin notices.
 
 ## Battle-Tested Background Processing

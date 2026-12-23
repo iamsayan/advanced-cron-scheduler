@@ -28,6 +28,7 @@ class Admin
 	 */
 	public function register() {
 		$this->action( 'admin_bar_menu', 'admin_bar' );
+		$this->action( 'admin_menu', 'restore_tasks_menu_last', 0 );
 		$this->filter( 'action_scheduler_check_pastdue_actions', 'past_due_actions', 100 );
 		$this->filter( 'action_scheduler_retention_period', 'retention_period', 100 );
 		$this->filter( 'action_scheduler_queue_runner_batch_size', 'queue_batch_size', 10000 );
@@ -59,6 +60,43 @@ class Admin
 		
 			$wp_admin_bar->add_node( $args );
 		}
+	}
+
+	/**
+	 * Run restore_tasks_menu() after every other `admin_menu` callback.
+	 *
+	 * Plugins hide the menu item with the priority PHP_INT_MAX, and callbacks
+	 * with the same priority run in the order they were added. This plugin
+	 * loads first, so it adds its callback only now, when all plugins have
+	 * added theirs.
+	 */
+	public function restore_tasks_menu_last() {
+		$this->action( 'admin_menu', 'restore_tasks_menu', PHP_INT_MAX );
+	}
+
+	/**
+	 * Add Tools > Scheduled Actions again when another plugin has hidden it.
+	 *
+	 * Plugins that use Action Scheduler internally (WP Mail SMTP, WPForms, All
+	 * in One SEO) remove the menu item. This plugin links to that screen, which
+	 * would then open without an item in the menu.
+	 */
+	public function restore_tasks_menu() {
+		global $submenu;
+
+		if ( ! class_exists( 'ActionScheduler_AdminView' ) || ! $this->do_filter( 'show_tasks_menu', true ) ) {
+			return;
+		}
+
+		$items = isset( $submenu['tools.php'] ) ? (array) $submenu['tools.php'] : [];
+
+		foreach ( $items as $item ) {
+			if ( isset( $item[2] ) && 'action-scheduler' === $item[2] ) {
+				return;
+			}
+		}
+
+		\ActionScheduler_AdminView::instance()->register_menu();
 	}
 
 	/**
