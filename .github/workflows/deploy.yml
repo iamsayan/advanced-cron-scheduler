@@ -29,6 +29,8 @@ concurrency:
 jobs:
   deploy:
     name: New release
+    # Not for pre-releases, such as the test build of dev-build.yml.
+    if: ${{ ! github.event.release.prerelease }}
     runs-on: ubuntu-latest
     environment: wp.org plugin
     env:

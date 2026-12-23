@@ -164,6 +164,15 @@ python3 .github/scripts/prepare-release.py --old 4.2.0 --new 4.2.1 --tested-up-t
 
 `.github/workflows/assets.yml` publishes the images and `readme.txt` without a release when an image changes on `main`, or by hand (**Actions → Update images on WordPress.org → Run workflow**). It stops when other shipped files differ from the released version; the images then go out with the next release.
 
+## Test builds
+
+To let someone test a fix before it is released, share the zip of the `dev-build` pre-release: https://github.com/iamsayan/advanced-cron-scheduler/releases/download/dev-build/migrate-wp-cron-to-action-scheduler.zip
+
+- `.github/workflows/dev-build.yml` rebuilds it on every push to `main` that changes plugin code (not docs, tests or Markdown), and from **Actions → Development build → Run workflow** for any branch. The link stays the same; the `dev-build` tag moves to the new commit.
+- The version inside is the next version with `-dev.<commit>` (for example `1.1.6-dev.ee7994a`): the version on `main`, or its next patch when that one is already released. WordPress does not offer the current release as an update over it, and the next release replaces it.
+- To build the same zip locally: `bash .github/scripts/build-zip.sh 1.1.6-dev.test`, which writes `dist/migrate-wp-cron-to-action-scheduler.zip` (git-ignored). Without a version, the version in the code is kept.
+- `deploy.yml` skips pre-releases, so a test build never reaches WordPress.org. Never publish a pre-release meant for WordPress.org; publish a normal release.
+
 ## Releasing
 
 1. Make sure the sync rule above is met and set the release date in `CHANGELOG.md`, `readme.txt` and `docs/help/changelog.md`. Update the version in `docs/README.md` and `docs/WRITING.md`.
