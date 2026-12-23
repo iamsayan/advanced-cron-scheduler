@@ -32,6 +32,7 @@ final class Loader
 			Core\MigrateActions::class,
 			Core\Admin::class,
 			Core\Settings::class,
+			Core\TasksScreen::class,
 		];
 
 		return $services;

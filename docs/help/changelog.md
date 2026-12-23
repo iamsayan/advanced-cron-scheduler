@@ -16,6 +16,7 @@ Release date: 23rd December, 2026
 
 ### Improvements
 
+- Links to your scheduled tasks now show only the tasks handled by this plugin, with a link to show all tasks.
 - Redesigned settings screen with **General** and **Performance** tabs, on/off switches, shorter help texts and links to the documentation.
 - Settings are saved without reloading the page, and the screen shows when a value was not valid and has been replaced.
 - The settings screen has a header with links to your scheduled tasks, the documentation and support, and a sidebar with help, donation, rating and sharing links.

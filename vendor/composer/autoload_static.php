@@ -36,10 +36,14 @@ class ComposerStaticInit89768520ea85c32bebf6f7d5c391bf98
         'ACSWP\\Plugin\\Core\\Connection' => __DIR__ . '/../..' . '/includes/Core/Connection.php',
         'ACSWP\\Plugin\\Core\\MigrateActions' => __DIR__ . '/../..' . '/includes/Core/MigrateActions.php',
         'ACSWP\\Plugin\\Core\\Settings' => __DIR__ . '/../..' . '/includes/Core/Settings.php',
+        'ACSWP\\Plugin\\Core\\TasksScreen' => __DIR__ . '/../..' . '/includes/Core/TasksScreen.php',
         'ACSWP\\Plugin\\Helpers\\HelperFunctions' => __DIR__ . '/../..' . '/includes/Helpers/HelperFunctions.php',
         'ACSWP\\Plugin\\Helpers\\Hooker' => __DIR__ . '/../..' . '/includes/Helpers/Hooker.php',
         'ACSWP\\Plugin\\Helpers\\Scheduler' => __DIR__ . '/../..' . '/includes/Helpers/Scheduler.php',
         'ACSWP\\Plugin\\Loader' => __DIR__ . '/../..' . '/includes/Loader.php',
+        'ACSWP\\Plugin\\Tasks\\ListTable' => __DIR__ . '/../..' . '/includes/Tasks/ListTable.php',
+        'ACSWP\\Plugin\\Tasks\\Store' => __DIR__ . '/../..' . '/includes/Tasks/Store.php',
+        'ACSWP\\Plugin\\Tasks\\View' => __DIR__ . '/../..' . '/includes/Tasks/View.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
     );
 

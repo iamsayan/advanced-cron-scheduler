@@ -17,9 +17,13 @@ return array(
     'ACSWP\\Plugin\\Core\\Connection' => $baseDir . '/includes/Core/Connection.php',
     'ACSWP\\Plugin\\Core\\MigrateActions' => $baseDir . '/includes/Core/MigrateActions.php',
     'ACSWP\\Plugin\\Core\\Settings' => $baseDir . '/includes/Core/Settings.php',
+    'ACSWP\\Plugin\\Core\\TasksScreen' => $baseDir . '/includes/Core/TasksScreen.php',
     'ACSWP\\Plugin\\Helpers\\HelperFunctions' => $baseDir . '/includes/Helpers/HelperFunctions.php',
     'ACSWP\\Plugin\\Helpers\\Hooker' => $baseDir . '/includes/Helpers/Hooker.php',
     'ACSWP\\Plugin\\Helpers\\Scheduler' => $baseDir . '/includes/Helpers/Scheduler.php',
     'ACSWP\\Plugin\\Loader' => $baseDir . '/includes/Loader.php',
+    'ACSWP\\Plugin\\Tasks\\ListTable' => $baseDir . '/includes/Tasks/ListTable.php',
+    'ACSWP\\Plugin\\Tasks\\Store' => $baseDir . '/includes/Tasks/Store.php',
+    'ACSWP\\Plugin\\Tasks\\View' => $baseDir . '/includes/Tasks/View.php',
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
 );

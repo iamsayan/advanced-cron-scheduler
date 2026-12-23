@@ -177,13 +177,14 @@ trait HelperFunctions
 	}
 
     /**
-	 * Address of Action Scheduler's own screen (Tools > Scheduled Actions).
+	 * Address of Tools > Scheduled Actions, showing only the tasks of this
+	 * plugin (see Core\TasksScreen).
 	 *
 	 * @since 1.1.6
 	 * @return string Unescaped URL.
 	 */
 	protected function tasks_url() {
-		return admin_url( 'tools.php?page=action-scheduler' );
+		return admin_url( 'tools.php?page=action-scheduler&group=mwpcac' );
 	}
 
     /**

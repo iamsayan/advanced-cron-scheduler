@@ -28,8 +28,15 @@ If WooCommerce is active, the same list is also under
 
 ## Find this plugin's tasks
 
-The tasks this plugin moved from WP Cron show `mwpcac` in the **Group**
-column. Click the **Group** column heading to sort by group.
+Open the screen from one of the plugin's links: **Scheduled tasks** on the
+settings screen, **Action Scheduler** on the **Plugins** screen or **Tasks** in
+the admin bar. The list then shows only the tasks handled by Advanced Cron
+Scheduler, and the numbers above it count only those. Click **Show all tasks**
+to see the tasks of every plugin.
+
+**Tools → Scheduled Actions** always shows all tasks. There, the tasks of this
+plugin show `mwpcac` in the **Group** column. Click the column heading to sort by
+group. The search box does not search the group.
 
 To find one task, type its [hook](../getting-started/glossary.md#hook) name
 in the search box and click **Search hook, args, action ID and claim ID**.
