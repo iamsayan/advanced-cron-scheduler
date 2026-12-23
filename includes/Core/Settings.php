@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings fields.
+ * Settings screen.
  *
  * @since      1.0.8
  * @package    Advanced Cron Scheduler
@@ -10,6 +10,7 @@
 
 namespace ACSWP\Plugin\Core;
 
+use ACSWP\Plugin\Base\BaseController;
 use ACSWP\Plugin\Helpers\Hooker;
 use ACSWP\Plugin\Helpers\HelperFunctions;
 
@@ -18,10 +19,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Settings class.
  */
-class Settings
+class Settings extends BaseController
 {
 	use Hooker;
-    use HelperFunctions;
+	use HelperFunctions;
 
 	/**
 	 * Register functions.
@@ -29,97 +30,60 @@ class Settings
 	public function register() {
 		$this->action( 'admin_init', 'register_fields' );
 		$this->action( 'admin_menu', 'add_settings_page' );
-	}
-
-	public function style() {
-		?>
-		<style>
-			.acswp-settings {
-				display: flex;
-				flex-direction: column;
-				gap: 6px;
-			}
-			.acswp-settings small {
-				font-size: 12px;
-				color: #666;
-			}
-			.acswp-help {
-				margin-top: 20px;
-				color: #646970;
-			}
-		</style>
-		<?php
+		$this->action( 'admin_enqueue_scripts', 'enqueue' );
 	}
 
 	/**
 	 * Add settings page to menu
 	 */
 	public function add_settings_page() {
-		$page = add_options_page(
+		add_options_page(
 			__( 'Advanced Cron Scheduler', 'migrate-wp-cron-to-action-scheduler' ),
 			__( 'Advanced Scheduler', 'migrate-wp-cron-to-action-scheduler' ),
 			'manage_options',
 			'advanced-cron-scheduler',
 			[ $this, 'render_settings_page' ]
 		);
+	}
 
-		$this->action( 'admin_print_styles-' . $page, 'style' );
+	/**
+	 * Load the files of the settings screen.
+	 *
+	 * @param string $hook Current screen.
+	 */
+	public function enqueue( $hook ) {
+		if ( 'settings_page_advanced-cron-scheduler' !== $hook ) {
+			return;
+		}
+
+		wp_enqueue_style( 'acswp-admin', $this->plugin_url . 'assets/css/admin.css', [ 'dashicons' ], ACSWP_VERSION );
+		wp_enqueue_script( 'acswp-admin', $this->plugin_url . 'assets/js/admin.js', [], ACSWP_VERSION, true );
+		wp_localize_script(
+			'acswp-admin',
+			'acswpAdmin',
+			[
+				'unsaved' => __( 'Unsaved changes', 'migrate-wp-cron-to-action-scheduler' ),
+				'saving'  => __( 'Saving…', 'migrate-wp-cron-to-action-scheduler' ),
+				'saved'   => __( 'Settings saved', 'migrate-wp-cron-to-action-scheduler' ),
+				'fixed'   => __( 'Settings saved. Values that are not valid were replaced.', 'migrate-wp-cron-to-action-scheduler' ),
+				'failed'  => __( 'Not saved. Reload the page and try again.', 'migrate-wp-cron-to-action-scheduler' ),
+			]
+		);
 	}
 
 	/**
 	 * Render the settings page
 	 */
 	public function render_settings_page() {
-		?>
-		<div class="wrap">
-			<h1 class="wp-heading-inline"><?php echo esc_html( get_admin_page_title() ); ?></h1>
-			<a href="<?php echo esc_url( $this->docs_url() ); ?>" class="page-title-action" target="_blank" rel="noopener"><?php esc_html_e( 'Documentation', 'migrate-wp-cron-to-action-scheduler' ); ?></a>
-			<hr class="wp-header-end">
-			<form action="options.php" method="post">
-				<?php
-				settings_fields( 'acswp_settings' );
-				do_settings_sections( 'advanced-cron-scheduler' );
-				submit_button();
-				?>
-			</form>
-			<p class="acswp-help">
-				<?php
-				printf(
-					/* translators: 1: Link to the documentation, 2: Link to the FAQ, 3: Link to the troubleshooting guide. */
-					esc_html__( 'Need help? Read the %1$s, the %2$s or the %3$s.', 'migrate-wp-cron-to-action-scheduler' ),
-					'<a href="' . esc_url( $this->docs_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'documentation', 'migrate-wp-cron-to-action-scheduler' ) . '</a>',
-					'<a href="' . esc_url( $this->docs_url( 'help/faq.md' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'FAQ', 'migrate-wp-cron-to-action-scheduler' ) . '</a>',
-					'<a href="' . esc_url( $this->docs_url( 'help/troubleshooting.md' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'troubleshooting guide', 'migrate-wp-cron-to-action-scheduler' ) . '</a>'
-				);
-				?>
-			</p>
-		</div>
-		<?php
+		$tabs = $this->get_tabs();
+
+		require $this->plugin_path . 'templates/settings.php';
 	}
 
 	/**
-	 * Register custom settings.
+	 * Register the option, so options.php saves it (with nonce and permission checks).
 	 */
 	public function register_fields() {
-		$fields = [
-			'admin_bar'                 => __( 'Show Admin Bar', 'migrate-wp-cron-to-action-scheduler' ),
-			'unique_action'             => __( 'Enable Unique Actions', 'migrate-wp-cron-to-action-scheduler' ),
-			'disable_past_due_checking' => __( 'Disable Past-Due Checking', 'migrate-wp-cron-to-action-scheduler' ),
-			'data_retention_period'     => __( 'Data Retention Period', 'migrate-wp-cron-to-action-scheduler' ),
-			'data_retention_unit'       => '',
-			'queue_batch_size'          => __( 'Queue Batch Size', 'migrate-wp-cron-to-action-scheduler' ),
-			'concurrent_batches'        => __( 'Concurrent Batches', 'migrate-wp-cron-to-action-scheduler' ),
-			'timeout'                   => __( 'Timeout', 'migrate-wp-cron-to-action-scheduler' ),
-			'time_limit'                => __( 'Time Limit', 'migrate-wp-cron-to-action-scheduler' ),
-		];
-
-		add_settings_section(
-			'acswp_section',
-			__( 'Settings', 'migrate-wp-cron-to-action-scheduler' ),
-			[ $this, 'description' ],
-			'advanced-cron-scheduler'
-		);
-
 		register_setting(
 			'acswp_settings',
 			'acswp_settings',
@@ -129,18 +93,153 @@ class Settings
 				'default'           => [],
 			]
 		);
+	}
 
-		foreach ( $fields as $field => $name ) {
-			if ( ! empty( $name ) ) {
-				add_settings_field(
-					$field,
-					$name,
-					[ $this, $field . '_field' ],
-					'advanced-cron-scheduler',
-					'acswp_section'
-				);
-			}
-		}
+	/**
+	 * Tabs of the screen, their sections and fields.
+	 *
+	 * The tab key is also its address (#performance). Field keys: label, help,
+	 * docs (page and anchor) and, for numbers, min, default (the Action
+	 * Scheduler default, shown as placeholder) and unit or units.
+	 *
+	 * @return array
+	 */
+	private function get_tabs() {
+		return [
+			'general'     => [
+				'label'    => __( 'General', 'migrate-wp-cron-to-action-scheduler' ),
+				'icon'     => 'admin-generic',
+				'sections' => [
+					[
+						'title'  => __( 'Tasks', 'migrate-wp-cron-to-action-scheduler' ),
+						'help'   => __( 'How scheduled tasks are stored and how long their history is kept.', 'migrate-wp-cron-to-action-scheduler' ),
+						'fields' => [
+							'unique_action'         => [
+								'label' => __( 'Enable Unique Actions', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'  => __( 'Only one pending action with the same hook and arguments is allowed at a time.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'  => [ 'settings/overview.md', 'enable-unique-actions' ],
+							],
+							'data_retention_period' => [
+								'label'   => __( 'Data Retention Period', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'    => __( 'How long completed and canceled actions are kept before Action Scheduler deletes them. Default: 30 days.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'    => [ 'settings/overview.md', 'data-retention-period' ],
+								'min'     => 1,
+								'default' => 30,
+								'units'   => [
+									'minutes' => __( 'Minutes', 'migrate-wp-cron-to-action-scheduler' ),
+									'hours'   => __( 'Hours', 'migrate-wp-cron-to-action-scheduler' ),
+									'days'    => __( 'Days', 'migrate-wp-cron-to-action-scheduler' ),
+									'weeks'   => __( 'Weeks', 'migrate-wp-cron-to-action-scheduler' ),
+									'months'  => __( 'Months', 'migrate-wp-cron-to-action-scheduler' ),
+									'years'   => __( 'Years', 'migrate-wp-cron-to-action-scheduler' ),
+								],
+							],
+						],
+					],
+					[
+						'title'  => __( 'Admin area', 'migrate-wp-cron-to-action-scheduler' ),
+						'help'   => __( 'What administrators see in the WordPress admin.', 'migrate-wp-cron-to-action-scheduler' ),
+						'fields' => [
+							'admin_bar'                 => [
+								'label' => __( 'Show Admin Bar', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'  => __( 'Adds a "Tasks" link to the admin bar for administrators.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'  => [ 'settings/overview.md', 'show-admin-bar' ],
+							],
+							'disable_past_due_checking' => [
+								'label' => __( 'Disable Past-Due Checking', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'  => __( 'Hides the Action Scheduler notice about actions that should have run long ago.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'  => [ 'settings/overview.md', 'disable-past-due-checking' ],
+							],
+						],
+					],
+				],
+			],
+			'performance' => [
+				'label'    => __( 'Performance', 'migrate-wp-cron-to-action-scheduler' ),
+				'icon'     => 'performance',
+				'sections' => [
+					[
+						'title'  => __( 'Queue', 'migrate-wp-cron-to-action-scheduler' ),
+						'help'   => __( 'How many actions run at once. Leave a field empty to keep the Action Scheduler default.', 'migrate-wp-cron-to-action-scheduler' ),
+						'fields' => [
+							'queue_batch_size'   => [
+								'label'   => __( 'Queue Batch Size', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'    => __( 'How many actions are taken in one batch. Raise it if your actions finish very quickly. Default: 25.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'    => [ 'settings/performance-tuning.md', 'queue-batch-size' ],
+								'min'     => 1,
+								'default' => 25,
+								'unit'    => __( 'actions', 'migrate-wp-cron-to-action-scheduler' ),
+							],
+							'concurrent_batches' => [
+								'label'   => __( 'Concurrent Batches', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'    => __( 'How many batches may run at the same time. More batches use more connections and processes on your server. Default: 1.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'    => [ 'settings/performance-tuning.md', 'concurrent-batches' ],
+								'min'     => 1,
+								'default' => 1,
+								'unit'    => __( 'batches', 'migrate-wp-cron-to-action-scheduler' ),
+							],
+						],
+					],
+					[
+						'title'  => __( 'Time', 'migrate-wp-cron-to-action-scheduler' ),
+						'help'   => __( 'Keep the timeout well above the time limit, so running actions are not reset before they finish.', 'migrate-wp-cron-to-action-scheduler' ),
+						'fields' => [
+							'time_limit' => [
+								'label'   => __( 'Time Limit', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'    => __( 'How long one queue run may process actions. Raise it only if your host allows longer requests. Minimum 10, default 30.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'    => [ 'settings/performance-tuning.md', 'time-limit' ],
+								'min'     => 10,
+								'default' => 30,
+								'unit'    => __( 'seconds', 'migrate-wp-cron-to-action-scheduler' ),
+							],
+							'timeout'    => [
+								'label'   => __( 'Timeout', 'migrate-wp-cron-to-action-scheduler' ),
+								'help'    => __( 'Actions that take longer than this are reset or marked as failed. Raise it together with the batch size or time limit. Minimum 60, default 300.', 'migrate-wp-cron-to-action-scheduler' ),
+								'docs'    => [ 'settings/performance-tuning.md', 'timeout' ],
+								'min'     => 60,
+								'default' => 300,
+								'unit'    => __( 'seconds', 'migrate-wp-cron-to-action-scheduler' ),
+							],
+						],
+					],
+				],
+			],
+		];
+	}
+
+	/**
+	 * Print one settings row: label, control and help text.
+	 *
+	 * @param string $key   Setting key.
+	 * @param array  $field Field from get_tabs().
+	 */
+	private function render_field( $key, $field ) {
+		$id        = 'acswp-' . str_replace( '_', '-', $key );
+		$is_number = isset( $field['min'] );
+		?>
+		<div class="acswp-field acswp-field--<?php echo $is_number ? 'number' : 'switch'; ?>">
+			<div class="acswp-field__label">
+				<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $field['label'] ); ?></label>
+			</div>
+			<div class="acswp-field__control">
+				<?php if ( $is_number ) : ?>
+					<input type="number" class="acswp-input" id="<?php echo esc_attr( $id ); ?>" name="acswp_settings[<?php echo esc_attr( $key ); ?>]" min="<?php echo esc_attr( $field['min'] ); ?>" placeholder="<?php echo esc_attr( $field['default'] ); ?>" value="<?php echo esc_attr( $this->get_settings( $key ) ); ?>" aria-describedby="<?php echo esc_attr( $id ); ?>-help" />
+					<?php if ( isset( $field['units'] ) ) : ?>
+						<select class="acswp-input" id="acswp-data-retention-unit" name="acswp_settings[data_retention_unit]" aria-label="<?php esc_attr_e( 'Unit of time', 'migrate-wp-cron-to-action-scheduler' ); ?>">
+							<?php foreach ( $field['units'] as $unit => $label ) : ?>
+								<option value="<?php echo esc_attr( $unit ); ?>" <?php selected( $this->get_settings( 'data_retention_unit', 'days' ), $unit ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					<?php else : ?>
+						<span class="acswp-field__unit"><?php echo esc_html( $field['unit'] ); ?></span>
+					<?php endif; ?>
+				<?php else : ?>
+					<span class="acswp-toggle"><input type="checkbox" role="switch" id="<?php echo esc_attr( $id ); ?>" name="acswp_settings[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( $this->get_settings( $key ), 1 ); ?> aria-describedby="<?php echo esc_attr( $id ); ?>-help" /><span class="acswp-toggle__track" aria-hidden="true"></span></span>
+				<?php endif; ?>
+				<p class="acswp-field__help" id="<?php echo esc_attr( $id ); ?>-help"><?php echo esc_html( $field['help'] ); ?> <?php $this->docs_link( $field['docs'][0], $field['docs'][1] ); ?></p>
+			</div>
+		</div>
+		<?php
 	}
 
 	/**
@@ -203,127 +302,5 @@ class Settings
 			esc_url( $this->docs_url( $page, $anchor ) ),
 			esc_html__( 'Learn more', 'migrate-wp-cron-to-action-scheduler' )
 		);
-	}
-
-	/* 
-	 * Description field
-	 */
-	public function description() { ?>
-		<div id="acswp-settings"><?php esc_html_e( 'Customize Advanced Cron Scheduler Plugin settings here. Leave a field empty to keep the Action Scheduler default.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/overview.md' ); ?></div>
-		<?php
-	}
-
-	/* 
-	 * Admin bar field
-	 */
-	public function admin_bar_field() { ?>
-		<div class="acswp-settings">
-			<label><input type="checkbox" name="acswp_settings[admin_bar]" value="1" <?php checked( $this->get_settings( 'admin_bar' ), 1 ); ?> /> <?php esc_html_e( 'Show Action Scheduler Link in Admin Bar', 'migrate-wp-cron-to-action-scheduler' ); ?></label>
-			<small><?php esc_html_e( 'Adds a "Tasks" link to the admin bar for administrators.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/overview.md', 'show-admin-bar' ); ?></small>
-		</div>
-		<?php
-	}
-
-	/* 
-	 * Unique actions field
-	 */
-	public function unique_action_field() { ?>
-		<div class="acswp-settings">
-			<label><input type="checkbox" name="acswp_settings[unique_action]" value="1" <?php checked( $this->get_settings( 'unique_action' ), 1 ); ?> /> <?php esc_html_e( 'Enabling Unique Actions will prevent actions from being duplicated', 'migrate-wp-cron-to-action-scheduler' ); ?></label>
-			<small><?php esc_html_e( 'Only one pending action with the same hook and arguments is allowed at a time.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/overview.md', 'enable-unique-actions' ); ?></small>
-		</div>
-		<?php
-	}
-
-	/* 
-	 * Disable past-due actions checking field
-	 */
-	public function disable_past_due_checking_field() { ?>
-		<div class="acswp-settings">
-			<label><input type="checkbox" name="acswp_settings[disable_past_due_checking]" value="1" <?php checked( $this->get_settings( 'disable_past_due_checking' ), 1 ); ?> /> <?php esc_html_e( 'Disable Past-Due Actions Checking', 'migrate-wp-cron-to-action-scheduler' ); ?></label>
-			<small><?php esc_html_e( 'Hides the Action Scheduler notice about actions that should have run long ago.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/overview.md', 'disable-past-due-checking' ); ?></small>
-		</div>
-		<?php
-	}
-
-	/* 
-	 * Data retention period field
-	 */
-	public function data_retention_period_field() { ?>
-		<div class="acswp-settings">
-			<div style="display: flex;">
-				<input type="number" min="1" name="acswp_settings[data_retention_period]" placeholder="30" value="<?php echo esc_attr( $this->get_settings( 'data_retention_period' ) ); ?>" style="width: 100px;" />
-				<select name="acswp_settings[data_retention_unit]">
-					<?php
-					$units = [
-						'minutes' => __( 'Minutes', 'migrate-wp-cron-to-action-scheduler' ),
-						'hours'   => __( 'Hours', 'migrate-wp-cron-to-action-scheduler' ),
-						'days'    => __( 'Days', 'migrate-wp-cron-to-action-scheduler' ),
-						'weeks'   => __( 'Weeks', 'migrate-wp-cron-to-action-scheduler' ),
-						'months'  => __( 'Months', 'migrate-wp-cron-to-action-scheduler' ),
-						'years'   => __( 'Years', 'migrate-wp-cron-to-action-scheduler' ),
-					];
-					$selected_unit = $this->get_settings( 'data_retention_unit', 'days' );
-					
-					foreach ( $units as $value => $label ) {
-						printf(
-							'<option value="%s" %s>%s</option>',
-							esc_attr( $value ),
-							selected( $selected_unit, $value, false ),
-							esc_html( $label )
-						);
-					}
-					?>
-				</select>
-			</div>
-			<small><?= esc_html__( 'By default, Action Scheduler deletes completed and canceled actions after 30 days. Use this field to keep them for a shorter or longer time.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/overview.md', 'data-retention-period' ); ?></small>
-		</div>
-		<?php
-	}
-
-	/* 
-	 * Queue batch size field
-	 */
-	public function queue_batch_size_field() { ?>
-		<div class="acswp-settings">
-			<input type="number" min="1" name="acswp_settings[queue_batch_size]" placeholder="25" value="<?php echo esc_attr( $this->get_settings( 'queue_batch_size' ) ); ?>" style="width: 100px;" />
-			<small><?= esc_html__( 'By default, Action Scheduler claims a batch of 25 actions. This small batch size is because the default time limit is only 30 seconds. However, if your actions are processing very quickly use this field to increase the batch size.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/performance-tuning.md', 'queue-batch-size' ); ?></small>
-		</div>
-		<?php
-	}
-
-	/* 
-	 * Concurrent batches field
-	 */
-	public function concurrent_batches_field() { ?>
-		<div class="acswp-settings">
-			<input type="number" min="1" name="acswp_settings[concurrent_batches]" placeholder="1" value="<?php echo esc_attr( $this->get_settings( 'concurrent_batches' ) ); ?>" style="width: 100px;" />
-			<small><?= esc_html__( 'By default, Action Scheduler will run only one concurrent batches of actions. This is to prevent consuming a lot of available connections or processes on your webserver.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/performance-tuning.md', 'concurrent-batches' ); ?></small>
-		</div>
-		<?php
-	}
-
-	/* 
-	 * Timeout field
-	 */
-	public function timeout_field() {
-		?>
-		<div class="acswp-settings">
-			<span><input type="number" min="60" name="acswp_settings[timeout]" placeholder="300" value="<?php echo esc_attr( $this->get_settings( 'timeout' ) ); ?>" style="width: 100px;" /> <?php esc_html_e( 'seconds', 'migrate-wp-cron-to-action-scheduler' ); ?></span>
-			<small><?= esc_html__( 'Value in seconds (minimum 60). By default Action Scheduler resets actions claimed for more than 5 minutes (300 seconds). If you increase the batch size or time limit, also increase this value so running actions are not reset before they finish.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/performance-tuning.md', 'timeout' ); ?></small>
-		</div>
-		<?php
-	}
-
-	/* 
-	 * Time limit field
-	 */
-	public function time_limit_field() {
-		?>
-		<div class="acswp-settings">
-			<span><input type="number" min="10" name="acswp_settings[time_limit]" placeholder="30" value="<?php echo esc_attr( $this->get_settings( 'time_limit' ) ); ?>" style="width: 100px;" /> <?php esc_html_e( 'seconds', 'migrate-wp-cron-to-action-scheduler' ); ?></span>
-			<small><?= esc_html__( 'By default, Action Scheduler will only process actions for a maximum of 30 seconds in each request. This time limit minimises the risk of a script timeout on unknown hosting environments, some of which enforce 30 second timeouts. If your host supports time limits longer than this for web requests, use this field to increase this time limit. This allows more actions to be processed in each request and reduces the lag between processing each queue, greatly speeding up the processing rate of scheduled actions.', 'migrate-wp-cron-to-action-scheduler' ); ?> <?php $this->docs_link( 'settings/performance-tuning.md', 'time-limit' ); ?></small>
-		</div>
-		<?php
 	}
 }

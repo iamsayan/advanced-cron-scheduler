@@ -3,7 +3,7 @@ Contributors: infosatech
 Tags: scheduler, wp cron, debug, cron manager, action scheduler
 Requires at least: 6.9
 Tested up to: 7.2
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 Requires PHP: 7.2
 Donate link: https://www.paypal.me/iamsayan/
 License: GPLv3
@@ -124,6 +124,14 @@ Yes, our plugins work independently of themes you are using. As long as your web
 == Changelog ==
 
 If you like Advanced Cron Scheduler, please take a moment to [give a 5-star rating](https://wordpress.org/support/plugin/migrate-wp-cron-to-action-scheduler/reviews/#new-post). It helps to keep development and support going strong. Thank you!
+
+= 1.1.6 =
+Release Date: 23rd December, 2026
+
+* Fixed: The link in the notice after activation opened the Scheduled Actions screen under Tools. It now opens the plugin settings, with a second link to your scheduled tasks.
+* Improved: Redesigned settings screen with General and Performance tabs, on/off switches, shorter help texts and links to the documentation.
+* Improved: Settings are saved without reloading the page, and the screen shows when a value was not valid and has been replaced.
+* Improved: The settings screen has a header with links to your scheduled tasks, the documentation and support, and a sidebar with help, donation, rating and sharing links.
 
 = 1.1.5 =
 Release Date: 16th December, 2026

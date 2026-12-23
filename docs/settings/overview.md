@@ -1,24 +1,33 @@
 # Settings reference
 
 > [!TIP]
-> **In short:** **Settings → Advanced Scheduler** has eight fields. All of them
+> **In short:** **Settings → Advanced Scheduler** has eight fields on two
+> tabs, **General** and **Performance**. All of them
 > are optional. An empty field keeps Action Scheduler's own default.
 
 ## Open the settings
 
 Go to **Settings → Advanced Scheduler**, or click **Settings** under the
-plugin name on the **Plugins** screen. The page title is **Advanced Cron
-Scheduler**.
+plugin name on the **Plugins** screen. The screen has two tabs:
+
+- **General**: how tasks are stored, their history, and what administrators see.
+- **Performance**: how many actions run at once, and for how long. See
+  [Performance tuning](performance-tuning.md).
+
+**Scheduled tasks** at the top opens **Tools → Scheduled Actions**.
 
 Only users who can manage options (administrators) can open it. On
 [multisite](../how-it-works/multisite.md), each site has its own settings.
 
-Change the fields, then click **Save Changes**.
+Change the fields, then click **Save Changes** (or press `Ctrl+S`, `⌘S` on a
+Mac). One click saves both tabs. The bar at the bottom shows **Unsaved
+changes** until you save, then **Settings saved**.
 
 > [!NOTE]
 > The plugin checks every value when you save. A number below a field's
 > minimum is raised to the minimum. Text, zero and negative numbers are
-> removed, so the field goes back to the default.
+> removed, so the field goes back to the default. The screen then shows
+> **Settings saved. Values that are not valid were replaced.**
 
 ## Summary
 
@@ -37,15 +46,14 @@ Change the fields, then click **Save Changes**.
 
 ### Show Admin Bar
 
-Checkbox: **Show Action Scheduler Link in Admin Bar**.
+On/off switch on the **General** tab.
 
 Adds a **Tasks** link on the right side of the admin bar. It opens
 **Tools → Scheduled Actions**. Only administrators see it.
 
 ### Enable Unique Actions
 
-Checkbox: **Enabling Unique Actions will prevent actions from being
-duplicated**.
+On/off switch on the **General** tab.
 
 When it is on, Action Scheduler refuses a new action if an action with the
 same [hook](../getting-started/glossary.md#hook) and the same
@@ -64,7 +72,7 @@ not need this setting. See [How it works](../how-it-works/overview.md#what-happe
 
 ### Disable Past-Due Checking
 
-Checkbox: **Disable Past-Due Actions Checking**.
+On/off switch on the **General** tab.
 
 Action Scheduler shows an admin notice when it finds actions that should have
 run long ago. Turn this on to stop the check and the notice. The actions

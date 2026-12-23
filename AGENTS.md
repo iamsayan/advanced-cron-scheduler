@@ -9,7 +9,7 @@ It replaces WP Cron with the [Action Scheduler](https://actionscheduler.org) lib
 - `includes/Core/Connection.php` hooks the `pre_*` cron filters (`pre_schedule_event`, `pre_reschedule_event`, `pre_unschedule_event`, `pre_unschedule_hook`, `pre_clear_scheduled_hook`, `pre_get_scheduled_event`) and stores events as Action Scheduler actions in the `mwpcac` group. Action Scheduler's queue runner runs them, not `wp-cron.php`.
 - `includes/Core/MigrateActions.php` moves existing WP Cron events to Action Scheduler on activation and moves them back on deactivation.
 - `includes/Helpers/HelperFunctions.php` → `get_protected_hooks()` lists core hooks that must stay in WP Cron.
-- `includes/Core/Settings.php` is the settings page (**Settings > Advanced Scheduler**, option `acswp_settings`), and `includes/Core/Admin.php` applies those settings to Action Scheduler filters.
+- `includes/Core/Settings.php` is the settings page (**Settings > Advanced Scheduler**, option `acswp_settings`): `get_tabs()` lists the tabs and fields, `templates/settings.php` is the markup, `assets/css/admin.css` and `assets/js/admin.js` (no build step) the look and saving. The look is shared with Simple Posts Ticker. and `includes/Core/Admin.php` applies those settings to Action Scheduler filters.
 - `vendor/` is **committed** (WordPress.org needs it). Action Scheduler lives in `vendor/woocommerce/action-scheduler`.
 - `docs/` is the user documentation (GitHub Markdown, also a Docsify website). The plugin links to it with `docs_url()`. See [Documentation](#documentation).
 
@@ -17,7 +17,7 @@ It replaces WP Cron with the [Action Scheduler](https://actionscheduler.org) lib
 
 **Every change to code must be reflected in the changelogs, the readme files and the docs in the same change (same commit / PR).** Never leave them out of date.
 
-When you change anything under `includes/`, `migrate-wp-cron-to-action-scheduler.php`, `uninstall.php`, `composer.json` or `vendor/`, update all of these together:
+When you change anything under `includes/`, `templates/`, `assets/`, `migrate-wp-cron-to-action-scheduler.php`, `uninstall.php`, `composer.json` or `vendor/`, update all of these together:
 
 | File | What to update |
 | --- | --- |
@@ -78,7 +78,7 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 - Every request that changes data needs a nonce check **and** a capability check (`manage_options`).
 - Do not add capability checks inside activation/deactivation hooks: they break WP-CLI.
 - Plugin hooks use the `acswp/` prefix through `Hooker::do_action()` / `Hooker::do_filter()`. Document new public hooks in `docs/developers/hooks.md` and the Filters list in `README.md`.
-- **Links to the docs:** build them with `$this->docs_url( 'folder/page.md', 'anchor' )` (or `Settings::docs_link()` on the settings screen) from the `HelperFunctions` trait; never hard-code the docs address. It is the only place to change if the docs move.
+- **Links to the docs:** build them with `$this->docs_url( 'folder/page.md', 'anchor' )` (or the `docs` key of a field in `Settings::get_tabs()`) from the `HelperFunctions` trait; never hard-code the docs address. It is the only place to change if the docs move.
 - Use the Action Scheduler API (`as_*` functions, `ActionScheduler::store()`), not raw SQL on its tables. Keep the `mwpcac` group name: existing sites depend on it.
 - Never remove a WP Cron event before the matching Action Scheduler action is stored, and never cancel actions before WP Cron is saved: events must not be lost or run twice.
 - In the `pre_*` cron filters, return `null` when this plugin does not handle the event (protected hook, Action Scheduler not ready, event not in Action Scheduler) so WordPress core uses WP Cron. Only events whose arguments pass `Scheduler::can_store_args()` (scalars/arrays, JSON ≤ 8000 chars) may go to Action Scheduler.
@@ -101,9 +101,9 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 | Requirements | `docs/getting-started/installation.md` and `docs/WRITING.md`, as well as the files in the sync table |
 | Action Scheduler version | `docs/README.md` is version-free; check `docs/using/` and `docs/settings/` against the new library defaults |
 | A docs page added | Link it from `docs/README.md` and add it to `docs/_sidebar.md` (the link checker fails if it is missing) |
-| A docs page renamed, moved or a heading renamed | Every link to it: other docs pages, `README.md`, `readme.txt` and the links the plugin opens (`grep -rn "docs_url(\|docs_link(" includes`) |
+| A docs page renamed, moved or a heading renamed | Every link to it: other docs pages, `README.md`, `readme.txt` and the links the plugin opens (`grep -rn "docs_url(\|'docs' =>" includes templates`) |
 
-`python3 .github/scripts/check-docs-links.py` checks every relative link and `#anchor` in `docs/` and `README.md`, the sidebar, and every `docs_url()` / `docs_link()` call in `includes/`. The deploy workflow runs it too.
+`python3 .github/scripts/check-docs-links.py` checks every relative link and `#anchor` in `docs/` and `README.md`, the sidebar, and every docs link of the plugin in `includes/` and `templates/`. The deploy workflow runs it too.
 
 ### Docs website
 

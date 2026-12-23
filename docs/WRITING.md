@@ -1,7 +1,7 @@
 # Writing guide for the Advanced Cron Scheduler docs
 
 Read this before you write or edit a page in `docs/`. The docs describe
-Advanced Cron Scheduler **1.1.5**.
+Advanced Cron Scheduler **1.1.6**.
 
 The docs are plain GitHub Markdown. GitHub renders them as they are when you
 browse the `docs/` folder; there is no build step. The same files are also the
@@ -12,6 +12,7 @@ docs website (see "Docs website" in `AGENTS.md`).
 The plugin code in this repository is the only source of truth. Start with
 `AGENTS.md` (architecture map), `readme.txt` (features and changelog),
 `includes/Core/Settings.php` (settings screen, field labels and help text),
+`templates/settings.php` (header, sidebar and layout of that screen),
 `includes/Core/Admin.php` (what each setting changes),
 `includes/Core/Connection.php` (how the WP Cron functions are handled),
 `includes/Core/MigrateActions.php` (activation and deactivation) and
@@ -116,7 +117,7 @@ Answer.
 The plugin links to these pages with `$this->docs_url( 'folder/page.md',
 'anchor' )` (`includes/Helpers/HelperFunctions.php`). If you rename a page or
 a heading that the plugin links to, update the call:
-`grep -rn "docs_url(" includes`.
+`grep -rn "docs_url(\|'docs'" includes templates`.
 
 ## Page list
 

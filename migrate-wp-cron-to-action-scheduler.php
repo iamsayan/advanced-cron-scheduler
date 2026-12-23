@@ -3,7 +3,7 @@
  * Plugin Name: Advanced Cron Scheduler for WordPress
  * Plugin URI: https://wordpress.org/plugins/migrate-wp-cron-to-action-scheduler/
  * Description: The Advanced Cron Scheduler plugin helps to easily replace or migrate Native WordPress Cron to the Action Scheduler Library.
- * Version: 1.1.5
+ * Version: 1.1.6
  * Requires at least: 6.9
  * Requires PHP: 7.2
  * Author: Sayan Datta
@@ -56,7 +56,7 @@ final class ACSWP {
 	 *
 	 * @var string
 	 */
-	public $version = '1.1.5';
+	public $version = '1.1.6';
 
 	/**
 	 * Minimum version of WordPress required to run ACSWP.

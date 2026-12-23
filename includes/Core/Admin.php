@@ -54,7 +54,7 @@ class Admin
 				'id'     => 'acswp-link',
 				'parent' => 'top-secondary',
 				'title'  => __( 'Tasks', 'migrate-wp-cron-to-action-scheduler' ),
-				'href'   => admin_url( 'tools.php?page=action-scheduler' ),
+				'href'   => $this->tasks_url(),
 			);
 		
 			$wp_admin_bar->add_node( $args );

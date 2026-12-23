@@ -70,9 +70,11 @@ def main():
                 print('missing anchor: %s -> %s' % (where, url))
                 problems += 1
 
-    # Links the plugin prints: docs_url( 'page.md', 'anchor' ) / docs_link( … ).
-    call = re.compile(r"docs_(?:url|link)\(\s*'([^']+)'(?:\s*,\s*'([^']*)')?")
-    for folder, _, names in os.walk(os.path.join(ROOT, 'includes')):
+    # Links the plugin prints: docs_url( 'page.md', 'anchor' ) / docs_link( … )
+    # and the settings fields: 'docs' => [ 'page.md', 'anchor' ].
+    call = re.compile(r"(?:docs_(?:url|link)\(|'docs'\s*=>\s*\[)\s*'([^']+)'(?:\s*,\s*'([^']*)')?")
+    walks = [entry for top in ('includes', 'templates') for entry in os.walk(os.path.join(ROOT, top))]
+    for folder, _, names in walks:
         for name in names:
             if not name.endswith('.php'):
                 continue

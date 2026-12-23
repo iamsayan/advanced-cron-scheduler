@@ -4,6 +4,20 @@
 > **In short:** what changed in each version. The newest version is on top.
 > The same list is in `CHANGELOG.md` and in the plugin's `readme.txt`.
 
+## 1.1.6
+
+Release date: 23rd December, 2026
+
+### Bug fixes
+
+- The link in the notice after activation opened the **Scheduled Actions** screen under **Tools**. It now opens the plugin settings, with a second link to your scheduled tasks.
+
+### Improvements
+
+- Redesigned settings screen with **General** and **Performance** tabs, on/off switches, shorter help texts and links to the documentation.
+- Settings are saved without reloading the page, and the screen shows when a value was not valid and has been replaced.
+- The settings screen has a header with links to your scheduled tasks, the documentation and support, and a sidebar with help, donation, rating and sharing links.
+
 ## 1.1.5
 
 Release date: 16th December, 2026

@@ -1,0 +1,533 @@
+/*
+ * Settings screen of Advanced Cron Scheduler.
+ *
+ * Follows wp-admin: its font, its greys and the user's admin color scheme
+ * (--wp-admin-theme-color). Shares its look with Simple Posts Ticker and
+ * WP Last Modified Info.
+ */
+
+.acswp-admin {
+	--acswp-accent: var(--wp-admin-theme-color, #2271b1);
+	--acswp-ink: #1d2327;
+	--acswp-muted: #50575e;
+	--acswp-subtle: #646970;
+	--acswp-line: #dcdcde;
+	--acswp-line-soft: #f0f0f1;
+	--acswp-danger: #b32d2e;
+	--acswp-success: #007017;
+	--acswp-corner: 4px;
+	--acswp-gutter: 24px;
+	color: var(--acswp-ink);
+}
+
+.acswp-admin [hidden] {
+	display: none !important;
+}
+
+/* Header with the tabs. */
+
+.acswp-header {
+	position: sticky;
+	top: 32px;
+	z-index: 99;
+	margin-inline-start: -20px;
+	background: #fff;
+	border-bottom: 1px solid var(--acswp-line);
+}
+
+.acswp-header__bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 14px var(--acswp-gutter) 6px;
+}
+
+.acswp-brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.acswp-brand__icon.dashicons {
+	flex: none;
+	width: 28px;
+	height: 28px;
+	font-size: 18px;
+	line-height: 28px;
+	text-align: center;
+	color: #fff;
+	background: var(--acswp-accent);
+	border-radius: 6px;
+}
+
+.acswp-brand__name {
+	overflow: hidden;
+	font-size: 16px;
+	font-weight: 600;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.acswp-brand__version {
+	padding: 4px 6px;
+	font-size: 11px;
+	line-height: 1;
+	color: var(--acswp-muted);
+	background: var(--acswp-line-soft);
+	border-radius: 3px;
+}
+
+.acswp-header__links {
+	display: flex;
+	gap: 4px;
+}
+
+.acswp-header__links a {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 8px;
+	color: var(--acswp-muted);
+	text-decoration: none;
+	border-radius: 3px;
+}
+
+.acswp-header__links a:hover {
+	color: var(--acswp-accent);
+	background: var(--acswp-line-soft);
+}
+
+.acswp-header__links .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+}
+
+.acswp-tabs {
+	display: flex;
+	gap: 4px;
+	padding: 0 calc(var(--acswp-gutter) - 10px);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.acswp-tab {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	padding: 12px 10px 10px;
+	font-weight: 500;
+	color: var(--acswp-muted);
+	text-decoration: none;
+	border-bottom: 3px solid transparent;
+}
+
+.acswp-tab .dashicons {
+	width: 17px;
+	height: 17px;
+	font-size: 17px;
+	color: #8c8f94;
+}
+
+.acswp-tab:hover {
+	color: var(--acswp-ink);
+}
+
+.acswp-tab:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+.acswp-tab:focus-visible {
+	border-radius: 2px;
+	box-shadow: inset 0 0 0 2px var(--acswp-accent);
+}
+
+.acswp-tab[aria-selected="true"] {
+	font-weight: 600;
+	color: var(--acswp-ink);
+	border-bottom-color: var(--acswp-accent);
+}
+
+.acswp-tab[aria-selected="true"] .dashicons {
+	color: var(--acswp-accent);
+}
+
+/* Page. */
+
+.acswp-wrap.wrap {
+	max-width: 1240px;
+	margin: var(--acswp-gutter) 20px 0 0;
+}
+
+.acswp-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: var(--acswp-gutter);
+	align-items: start;
+}
+
+.acswp-section,
+.acswp-card {
+	margin-bottom: 20px;
+	background: #fff;
+	border: 1px solid var(--acswp-line);
+	border-radius: var(--acswp-corner);
+}
+
+.acswp-admin h2 {
+	margin: 0;
+	padding: 0;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--acswp-ink);
+}
+
+.acswp-section__header {
+	padding: 16px var(--acswp-gutter) 14px;
+	border-bottom: 1px solid var(--acswp-line-soft);
+}
+
+.acswp-section__header p {
+	max-width: 68ch;
+	margin: 4px 0 0;
+	color: var(--acswp-subtle);
+}
+
+.acswp-section__body {
+	padding: 0 var(--acswp-gutter);
+}
+
+/* Settings rows. */
+
+.acswp-field {
+	display: grid;
+	grid-template-columns: 200px minmax(0, 1fr);
+	gap: 8px var(--acswp-gutter);
+	padding: 18px 0;
+}
+
+.acswp-field:not([hidden]) ~ .acswp-field {
+	border-top: 1px solid var(--acswp-line-soft);
+}
+
+.acswp-field__label {
+	padding-top: 9px;
+	font-weight: 600;
+}
+
+.acswp-field--switch .acswp-field__label {
+	padding-top: 0;
+}
+
+.acswp-field__help {
+	max-width: 68ch;
+	margin: 6px 0 0;
+	color: var(--acswp-subtle);
+}
+
+.acswp-field__unit {
+	margin-inline-start: 4px;
+	color: var(--acswp-subtle);
+}
+
+.acswp-admin .acswp-input {
+	width: 100%;
+	max-width: 360px;
+	min-height: 40px;
+	padding-inline-start: 10px;
+	vertical-align: middle;
+}
+
+.acswp-admin input.acswp-input {
+	max-width: 110px;
+}
+
+.acswp-admin select.acswp-input {
+	width: auto;
+}
+
+/* Switch: a checkbox with a drawn track. */
+
+.acswp-toggle {
+	position: relative;
+	display: inline-block;
+	width: 36px;
+	height: 20px;
+	vertical-align: middle;
+}
+
+.acswp-toggle input[type="checkbox"] {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.acswp-toggle__track {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	background: #fff;
+	border: 1px solid var(--acswp-ink);
+	border-radius: 10px;
+	transition: background-color .15s ease, border-color .15s ease;
+}
+
+.acswp-toggle__track::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 12px;
+	height: 12px;
+	background: var(--acswp-ink);
+	border-radius: 50%;
+	transition: transform .15s ease, background-color .15s ease;
+}
+
+.acswp-toggle input:checked + .acswp-toggle__track {
+	background: var(--acswp-accent);
+	border-color: var(--acswp-accent);
+}
+
+.acswp-toggle input:checked + .acswp-toggle__track::before {
+	background: #fff;
+	transform: translateX(16px);
+}
+
+.acswp-toggle input:focus-visible + .acswp-toggle__track {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--acswp-accent);
+}
+
+/* Save bar: stays at the bottom of the window. */
+
+.acswp-savebar {
+	position: sticky;
+	bottom: 0;
+	z-index: 21;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-bottom: 20px;
+	padding: 12px var(--acswp-gutter);
+	background: #fff;
+	border: 1px solid var(--acswp-line);
+	border-radius: var(--acswp-corner);
+	box-shadow: 0 -2px 8px rgba(30, 35, 39, .06);
+}
+
+.acswp-savebar__status {
+	margin: 0 auto 0 0;
+	color: var(--acswp-subtle);
+}
+
+.acswp-savebar__status[data-state="unsaved"] {
+	font-weight: 500;
+	color: var(--acswp-ink);
+}
+
+.acswp-savebar__status[data-state="saved"] {
+	color: var(--acswp-success);
+}
+
+.acswp-savebar__status[data-state="error"] {
+	color: var(--acswp-danger);
+}
+
+.acswp-savebar__hint {
+	font-size: 12px;
+	color: var(--acswp-subtle);
+}
+
+/* Sidebar: stays in view while the settings scroll. The script lowers --acswp-sidebar-top
+   when the sidebar is taller than the window, so its end can be reached. */
+
+.acswp-sidebar {
+	position: sticky;
+	top: var(--acswp-sidebar-top, 138px);
+}
+
+.acswp-card {
+	padding: 16px 20px;
+}
+
+.acswp-card p {
+	margin: 6px 0 12px;
+	color: var(--acswp-subtle);
+}
+
+.acswp-card ul {
+	margin: 6px 0 0;
+}
+
+.acswp-card li {
+	margin: 0;
+}
+
+.acswp-card li a {
+	display: block;
+	padding: 4px 0;
+	text-decoration: none;
+}
+
+.acswp-coffee {
+	display: flex;
+	gap: 8px;
+}
+
+.acswp-admin .acswp-coffee select,
+.acswp-admin .acswp-coffee .button {
+	min-height: 36px;
+	margin: 0;
+	line-height: 34px;
+}
+
+.acswp-admin .acswp-coffee select {
+	flex: none;
+	width: 88px;
+	padding: 0 26px 0 10px;
+	font-size: 13px;
+}
+
+.acswp-admin .acswp-coffee .button {
+	flex: 1;
+	padding: 0 8px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+/* Spread the word: a text button and square icon buttons. */
+
+.acswp-share {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 12px;
+}
+
+.acswp-share .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-height: 30px;
+	margin: 0;
+	padding: 0 10px;
+	line-height: 1;
+}
+
+.acswp-share .acswp-share__icon.button {
+	width: 30px;
+	padding: 0;
+	color: var(--acswp-muted);
+	border-color: var(--acswp-line);
+}
+
+.acswp-share .acswp-share__icon.button:hover,
+.acswp-share .acswp-share__icon.button:focus {
+	color: var(--acswp-accent);
+	border-color: var(--acswp-accent);
+}
+
+/* WordPress gives icons in buttons a taller line height, which drops the star
+   below the text. */
+.acswp-share .button .dashicons,
+.acswp-share .button .dashicons::before {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+	line-height: 16px;
+	vertical-align: 0;
+	color: #dba617;
+}
+
+.acswp-admin .acswp-credits {
+	margin: 0 0 20px;
+	font-size: 12px;
+	color: var(--acswp-subtle);
+}
+
+.acswp-credits a {
+	color: inherit;
+}
+
+.acswp-credits a:hover {
+	color: var(--acswp-accent);
+}
+
+.acswp-credits__heart {
+	color: var(--acswp-danger);
+}
+
+@media screen and (max-width: 1100px) {
+	.acswp-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.acswp-sidebar {
+		position: static;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		gap: 0 20px;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.acswp-admin {
+		--acswp-gutter: 16px;
+	}
+
+	.acswp-header {
+		position: static;
+		margin-inline-start: -10px;
+	}
+
+	.acswp-wrap.wrap {
+		margin-right: 10px;
+	}
+
+	.acswp-savebar__hint {
+		display: none;
+	}
+
+	.acswp-field {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.acswp-field__label {
+		padding-top: 0;
+	}
+}
+
+@media screen and (max-width: 600px) {
+	/* Icons only; the names stay for screen readers. */
+	.acswp-header__links a {
+		position: relative;
+		padding: 8px;
+	}
+
+	.acswp-header__text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.acswp-toggle__track,
+	.acswp-toggle__track::before {
+		transition: none;
+	}
+}

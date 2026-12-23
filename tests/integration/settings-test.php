@@ -29,6 +29,20 @@ acswp_run_test(
 			)
 		);
 
+		// The screen prints every field, with a documentation link.
+		require_once ABSPATH . 'wp-admin/includes/admin.php';
+		update_option( 'acswp_settings', [ 'admin_bar' => 1, 'time_limit' => 45 ] );
+		$GLOBALS['title'] = 'Settings';
+		ob_start();
+		$settings->render_settings_page();
+		$html  = ob_get_clean();
+		$found = 0;
+		foreach ( [ 'admin_bar', 'unique_action', 'disable_past_due_checking', 'data_retention_period', 'data_retention_unit', 'queue_batch_size', 'concurrent_batches', 'timeout', 'time_limit' ] as $key ) {
+			$found += substr_count( $html, 'name="acswp_settings[' . $key . ']"' );
+		}
+		acswp_check( 'the settings screen prints every field once', 9 === $found );
+		acswp_check( 'the settings screen shows the saved values', 1 === preg_match( '/id="acswp-time-limit"[^>]*value="45"/', $html ) && 1 === preg_match( "/id=\"acswp-admin-bar\"[^>]*checked='checked'/", $html ) );
+
 		update_option( 'acswp_settings', [] );
 		acswp_check( 'empty settings keep the Action Scheduler defaults', 30 === (int) apply_filters( 'action_scheduler_retention_period', 30 ) && 25 === (int) apply_filters( 'action_scheduler_queue_runner_batch_size', 25 ) && 300 === (int) apply_filters( 'action_scheduler_timeout_period', 300 ) );
 
