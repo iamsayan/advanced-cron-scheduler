@@ -94,6 +94,29 @@ acswp_run_test(
 		acswp_check( '...and removes it', true === wp_unschedule_event( $now - 20, 'acswp_t_copy', [], true ) && 0 === acswp_in_wp_cron( 'acswp_t_copy' ) );
 		acswp_check( '...the action keeps its time', 1 === count( acswp_pending( 'acswp_t_copy' ) ) && ( $now + 5000 ) === wp_next_scheduled( 'acswp_t_copy' ) );
 
+		// The copy comes back: a plugin that loads first keeps adding it, so
+		// the event moves to WP Cron, where that plugin looks for it.
+		wp_schedule_single_event( $now + 9000, 'acswp_t_copy' );
+		$crons = _get_cron_array();
+		$crons[ $now - 10 ]['acswp_t_copy'][ md5( serialize( [] ) ) ] = [ // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+			'schedule' => 'daily',
+			'args'     => [],
+			'interval' => DAY_IN_SECONDS,
+		];
+		ksort( $crons );
+		_set_cron_array( $crons );
+		acswp_check( 'a copy that comes back gets no error', true === wp_reschedule_event( $now - 10, 'daily', 'acswp_t_copy', [], true ) && true === wp_unschedule_event( $now - 10, 'acswp_t_copy', [], true ) );
+		$left = acswp_pending( 'acswp_t_copy' );
+		acswp_check( '...the event is in WP Cron only, a single action is kept', 1 === acswp_in_wp_cron( 'acswp_t_copy' ) && 1 === count( $left ) && ! reset( $left )->get_schedule()->is_recurring() );
+		wp_unschedule_event( $now + 9000, 'acswp_t_copy' );
+		$next = wp_next_scheduled( 'acswp_t_copy' );
+		acswp_check( '...wp_next_scheduled() finds it', $next > $now + DAY_IN_SECONDS - 60 && 'daily' === wp_get_schedule( 'acswp_t_copy' ) );
+		wp_reschedule_event( $next, 'daily', 'acswp_t_copy' );
+		wp_unschedule_event( $next, 'acswp_t_copy' );
+		acswp_check( '...the next run stays in WP Cron', 1 === acswp_in_wp_cron( 'acswp_t_copy' ) && 0 === count( acswp_pending( 'acswp_t_copy' ) ) );
+		wp_clear_scheduled_hook( 'acswp_t_copy' );
+		acswp_check( '...wp_clear_scheduled_hook() removes it', false === wp_next_scheduled( 'acswp_t_copy' ) && 0 === acswp_in_wp_cron( 'acswp_t_copy' ) );
+
 		// A running action is reported, so check-then-schedule makes no duplicate.
 		$seen = null;
 		add_action(

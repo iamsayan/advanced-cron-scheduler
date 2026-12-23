@@ -24,8 +24,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * WordPress loads plugins in the order of the `active_plugins` option, so this
  * plugin stays at its top. Network activated plugins are always loaded in
- * alphabetical order; Connection::pre_reschedule_event() handles the copies
- * they leave in WP Cron.
+ * alphabetical order; Connection::handle_extra_copy() leaves the events they
+ * keep adding in WP Cron.
  */
 class LoadOrder extends BaseController
 {
@@ -72,6 +72,10 @@ class LoadOrder extends BaseController
 
 		if ( $ordered !== $plugins ) {
 			update_option( 'active_plugins', $ordered );
+
+			// Events that were left in WP Cron because of the old order can go
+			// back to Action Scheduler.
+			delete_option( 'acswp_early_events' );
 		}
 	}
 }

@@ -128,7 +128,7 @@ If you like Advanced Cron Scheduler, please take a moment to [give a 5-star rati
 = 1.1.6 =
 Release Date: 23rd December, 2026
 
-* Fixed: Repeating events of plugins that schedule them while they load, such as Advanced Custom Fields 6.3+, were added to WP Cron again on every page load, with a "Cron reschedule event error" in the log. This plugin now loads before the other plugins, and extra copies in WP Cron are removed.
+* Fixed: Repeating events of plugins that schedule them while they load, such as Advanced Custom Fields 6.3+, were added to WP Cron again on every page load, with a "Cron reschedule event error" in the log. This plugin now loads before the other plugins, and extra copies in WP Cron are removed. On multisite, where network activated plugins can still load earlier, such an event now stays in WP Cron instead of running again and again.
 * Fixed: The link in the notice after activation opened the Scheduled Actions screen under Tools. It now opens the plugin settings, with a second link to your scheduled tasks.
 * Improved: Redesigned settings screen with General and Performance tabs, on/off switches, shorter help texts and links to the documentation.
 * Improved: Settings are saved without reloading the page, and the screen shows when a value was not valid and has been replaced.

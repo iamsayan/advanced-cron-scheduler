@@ -1,8 +1,9 @@
 # Events kept in WP Cron
 
 > [!TIP]
-> **In short:** a few WordPress core tasks, and events Action Scheduler cannot
-> store safely, stay in WP Cron. They keep running there as before.
+> **In short:** a few WordPress core tasks, events Action Scheduler cannot store
+> safely, and some events of plugins that load earlier stay in WP Cron. They keep
+> running there as before.
 
 ## Protected core hooks
 
@@ -44,6 +45,15 @@ events would break in Action Scheduler, so they stay in WP Cron:
   Scheduler refuses them.
 
 The plugin checks this for new events and when you activate it.
+
+## Events of plugins that load earlier
+
+Some plugins check for their repeating task while WordPress loads them. If such
+a plugin loads before this one, it only sees WP Cron and adds the task there
+again and again. After the second time, the plugin leaves that task in WP Cron.
+This mostly happens with network-activated plugins on
+[multisite](multisite.md). See
+[Tasks scheduled very early](overview.md#tasks-scheduled-very-early).
 
 ## Events added outside the WordPress functions
 

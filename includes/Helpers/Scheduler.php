@@ -247,6 +247,35 @@ trait Scheduler
 	}
 
 	/**
+	 * Cancel the pending recurring actions with this hook and arguments.
+	 * Single actions with the same data are kept.
+	 *
+	 * @param string $hook Action hook.
+	 * @param array  $args Arguments.
+	 */
+	protected function cancel_recurring_actions( $hook, $args ) {
+		$ids = $this->get_next_actions( [
+			'hook'     => $hook,
+			'args'     => $args,
+			'per_page' => -1,
+			'orderby'  => 'none',
+		] );
+
+		foreach ( (array) $ids as $action_id ) {
+			$schedule = $this->get_action_schedule( $action_id );
+			if ( ! $schedule || ! $schedule->is_recurring() ) {
+				continue;
+			}
+
+			try {
+				\ActionScheduler::store()->cancel_action( $action_id );
+			} catch ( \Exception $e ) {
+				continue;
+			}
+		}
+	}
+
+	/**
 	 * Get the schedule of an action.
 	 *
 	 * @param int $action_id Action ID.

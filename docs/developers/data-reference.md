@@ -9,6 +9,7 @@
 | Option | Content | Autoload |
 | --- | --- | --- |
 | `acswp_settings` | Array of the [settings](../settings/overview.md). Keys below. | WordPress default |
+| `acswp_early_events` | Repeating events that a plugin loading earlier added to WP Cron again. Each has a `hook` and `keep` (`true` when the event stays in WP Cron). | WordPress default |
 | `acswp_plugin_installed_time` | Unix time of the first admin page view by an administrator. Used to time the notices. | No |
 | `acswp_plugin_dismiss_rating_notice` | `'1'` when the rating notice is hidden. | No |
 | `acswp_plugin_no_thanks_rating_notice` | `'1'` after **Nope, maybe later** on the rating notice. | No |
@@ -56,7 +57,7 @@ Only keys with a value are saved. A missing key means "use the default".
 
 | When | What |
 | --- | --- |
-| Deactivation | Pending `mwpcac` actions are moved back to WP Cron and canceled. The `action_scheduler_run_queue` WP Cron event is removed. The notice options and `acswp_plugin_installed_time` are deleted. Settings stay. |
+| Deactivation | Pending `mwpcac` actions are moved back to WP Cron and canceled. The `action_scheduler_run_queue` WP Cron event is removed. The notice options, `acswp_early_events` and `acswp_plugin_installed_time` are deleted. Settings stay. |
 | Deletion (uninstall) | All options above, including `acswp_settings`, and the transient. On multisite, on every site. |
 | Never | Action Scheduler's tables and logs. Other plugins may use them. |
 

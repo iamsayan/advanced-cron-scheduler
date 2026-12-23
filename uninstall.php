@@ -15,6 +15,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 $acswp_options = [
 	'acswp_settings',
+	'acswp_early_events',
 	'acswp_plugin_installed_time',
 	'acswp_plugin_dismiss_rating_notice',
 	'acswp_plugin_no_thanks_rating_notice',

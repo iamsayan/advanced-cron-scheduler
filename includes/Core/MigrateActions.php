@@ -74,6 +74,7 @@ class MigrateActions
 						$this->regenerate_crons();
 					}
 					$this->remove_queue_runner_event();
+					delete_option( 'acswp_early_events' );
 				}
 			);
 
@@ -82,6 +83,7 @@ class MigrateActions
 
 		$this->regenerate_crons();
 		$this->remove_queue_runner_event();
+		delete_option( 'acswp_early_events' );
 	}
 
 	/**

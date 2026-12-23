@@ -36,8 +36,10 @@ acswp_run_test(
 			return [ ACSWP_BASENAME ];
 		};
 		add_filter( 'option_active_plugins', $hide );
+		update_option( 'acswp_early_events', [ 'x' => [ 'hook' => 'x', 'keep' => true ] ] );
 		$order->fix_saved_order();
 		remove_filter( 'option_active_plugins', $hide );
 		acswp_check( 'an old order is fixed in the admin without losing plugins', [ ACSWP_BASENAME, 'a/a.php', 'z/z.php' ] === $stored() );
+		acswp_check( '...and events kept in WP Cron may move again', false === get_option( 'acswp_early_events' ) );
 	}
 );

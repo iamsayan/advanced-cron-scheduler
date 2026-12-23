@@ -60,8 +60,9 @@ After an update from an older version, the order changes the next time someone
 opens the admin area.
 
 If a plugin still loads earlier, it can add a second copy of a repeating task
-to WP Cron. WP Cron runs that copy once and removes it; the task in Action
-Scheduler keeps its schedule.
+to WP Cron. The first time, WP Cron runs that copy once and removes it. If the
+copy comes back, the task moves to WP Cron and stays there, so the other plugin
+finds it and adds no more copies. The task then runs on its normal schedule.
 
 ## When a repeating task runs next
 

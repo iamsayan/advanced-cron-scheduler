@@ -94,6 +94,11 @@ class Connection
             return null;
         }
 
+        // A plugin that loads before this one looks for this event in WP Cron.
+        if ( false !== $event->schedule && $this->is_kept_in_wp_cron( $event->hook, $event->args ) ) {
+            return null;
+        }
+
         if ( ! $this->is_as_initialized() ) {
             // Action Scheduler is not ready yet: remember the event and schedule
             // it on `action_scheduler_init`. Key by hook, arguments and schedule
@@ -193,11 +198,9 @@ class Connection
     
         if ( empty( $job ) ) {
             // An extra copy in WP Cron of an event that is already in Action
-            // Scheduler, added by a plugin that loaded before this one. Report
-            // success: WordPress then removes the copy from WP Cron, without a
-            // "Cron reschedule event error" in the log.
+            // Scheduler, added by a plugin that loaded before this one.
             if ( $this->has_recurring_action( $event->hook, $event->args ) ) {
-                return true;
+                return $this->handle_extra_copy( $event, $interval );
             }
 
             // Not in Action Scheduler: let WordPress core reschedule it.
@@ -206,16 +209,106 @@ class Connection
 
         $this->cancel_scheduled_action( $job[0] );
 
+        return (bool) \wp_schedule_event( $this->get_next_run( (int) $event->timestamp, $interval ), $event->schedule, $event->hook, $event->args );
+    }
+
+    /**
+     * Next run of a recurring event, calculated like WordPress core does.
+     *
+     * @param int $timestamp Time of the current run.
+     * @param int $interval  Interval in seconds.
+     * @return int
+     */
+    private function get_next_run( $timestamp, $interval ) {
         $now = time();
-        $timestamp = (int) $event->timestamp;
 
         if ( $timestamp >= $now ) {
-            $timestamp = $now + $interval;
-        } else {
-            $timestamp = $now + ( $interval - ( ( $now - $timestamp ) % $interval ) );
+            return $now + $interval;
         }
-     
-        return (bool) \wp_schedule_event( $timestamp, $event->schedule, $event->hook, $event->args );
+
+        return $now + ( $interval - ( ( $now - $timestamp ) % $interval ) );
+    }
+
+    /**
+     * Handle a due WP Cron copy of a recurring event that is also in Action
+     * Scheduler.
+     *
+     * The first copy may be left over from before this plugin loaded first, so
+     * it is only removed. If it comes back, a plugin that loads before this one
+     * (network activated or must-use) adds it whenever WP Cron does not have
+     * it. The event then moves to WP Cron, where that plugin finds it.
+     *
+     * @param object $event    Event object.
+     * @param int    $interval Interval in seconds.
+     * @return bool True to let WordPress remove the due copy without an error.
+     */
+    private function handle_extra_copy( $event, $interval ) {
+        $events = $this->get_early_events();
+        $key    = $this->get_early_event_key( $event->hook, $event->args );
+
+        if ( ! isset( $events[ $key ] ) ) {
+            $events[ $key ] = [
+                'hook' => $event->hook,
+                'keep' => false,
+            ];
+            update_option( 'acswp_early_events', $events );
+
+            return true;
+        }
+
+        if ( ! $events[ $key ]['keep'] ) {
+            $events[ $key ]['keep'] = true;
+            update_option( 'acswp_early_events', $events );
+        }
+
+        // Goes to WP Cron, see pre_schedule_event(). Cancel the actions only
+        // when it was saved, so the event is never lost.
+        if ( true === \wp_schedule_event( $this->get_next_run( (int) $event->timestamp, $interval ), $event->schedule, $event->hook, $event->args ) ) {
+            $this->cancel_recurring_actions( $event->hook, $event->args );
+        }
+
+        return true;
+    }
+
+    /**
+     * Recurring events that plugins loading before this one add to WP Cron.
+     *
+     * @return array[] Keyed by hook and arguments. `keep` is true when the event stays in WP Cron.
+     */
+    private function get_early_events() {
+        $events = get_option( 'acswp_early_events', [] );
+
+        return is_array( $events ) ? $events : [];
+    }
+
+    /**
+     * Key of an event in the `acswp_early_events` option.
+     *
+     * @param string $hook Action hook.
+     * @param array  $args Arguments.
+     * @return string
+     */
+    private function get_early_event_key( $hook, $args ) {
+        return md5( $hook . \wp_json_encode( $args ) );
+    }
+
+    /**
+     * Whether a recurring event stays in WP Cron because a plugin that loads
+     * before this one looks for it there.
+     *
+     * @param string $hook Action hook.
+     * @param array  $args Arguments.
+     * @return bool
+     */
+    private function is_kept_in_wp_cron( $hook, $args ) {
+        $events = $this->get_early_events();
+        if ( empty( $events ) ) {
+            return false;
+        }
+
+        $key = $this->get_early_event_key( $hook, $args );
+
+        return ! empty( $events[ $key ]['keep'] );
     }
     
     /**

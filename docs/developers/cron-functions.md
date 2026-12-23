@@ -47,8 +47,12 @@ Cancels the matching action and schedules the next one with
 `false` when the interval is not positive.
 
 When no action has that time but the same recurring action exists, the event is
-an extra copy in WP Cron. The function returns `true` without scheduling
-anything, so `wp-cron.php` removes the copy and logs no error.
+an extra copy in WP Cron, added by a plugin that loads earlier. The function
+returns `true`, so `wp-cron.php` removes the copy and logs no error. The second
+time this happens for the same hook and arguments, the event is saved in WP Cron
+and its recurring action is canceled. From then on, `wp_schedule_event()` keeps
+that event in WP Cron too. The list of these events is the
+[`acswp_early_events`](data-reference.md#options) option.
 
 ### `wp_next_scheduled()` / `wp_get_scheduled_event()`
 
