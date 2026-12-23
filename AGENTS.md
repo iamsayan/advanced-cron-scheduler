@@ -156,6 +156,12 @@ python3 .github/scripts/prepare-release.py --old 4.2.0 --new 4.2.1 --tested-up-t
 
 (Leave out `--old`/`--new` or `--tested-up-to` for the part that did not change.) Then review the diff, add your own changelog lines for anything else, and commit the whole `vendor/` change.
 
+## Images on wordpress.org
+
+`.wordpress-org/` holds the banners, icons and screenshots. The SVN `assets/` folder is made identical to it, so **a file removed there is deleted on wordpress.org**. Keep the captions under `== Screenshots ==` in `readme.txt` in the same order.
+
+`.github/workflows/assets.yml` publishes the images and `readme.txt` without a release when an image changes on `main`, or by hand (**Actions → Update images on WordPress.org → Run workflow**). It stops when other shipped files differ from the released version; the images then go out with the next release.
+
 ## Releasing
 
 1. Make sure the sync rule above is met and set the release date in `CHANGELOG.md`, `readme.txt` and `docs/help/changelog.md`. Update the version in `docs/README.md` and `docs/WRITING.md`.
