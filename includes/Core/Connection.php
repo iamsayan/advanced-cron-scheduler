@@ -191,8 +191,16 @@ class Connection
 
         $job = $this->get_next_action_by_data( $event->hook, $event->args, $event->timestamp );
     
-        // Not in Action Scheduler: let WordPress core reschedule it.
         if ( empty( $job ) ) {
+            // An extra copy in WP Cron of an event that is already in Action
+            // Scheduler, added by a plugin that loaded before this one. Report
+            // success: WordPress then removes the copy from WP Cron, without a
+            // "Cron reschedule event error" in the log.
+            if ( $this->has_recurring_action( $event->hook, $event->args ) ) {
+                return true;
+            }
+
+            // Not in Action Scheduler: let WordPress core reschedule it.
             return null;
         }
 

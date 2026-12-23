@@ -7,6 +7,7 @@ Instructions for AI coding agents (Claude Code, Codex, Copilot, Cursor, etc.) an
 It replaces WP Cron with the [Action Scheduler](https://actionscheduler.org) library:
 
 - `includes/Core/Connection.php` hooks the `pre_*` cron filters (`pre_schedule_event`, `pre_reschedule_event`, `pre_unschedule_event`, `pre_unschedule_hook`, `pre_clear_scheduled_hook`, `pre_get_scheduled_event`) and stores events as Action Scheduler actions in the `mwpcac` group. Action Scheduler's queue runner runs them, not `wp-cron.php`.
+- `includes/Base/LoadOrder.php` keeps the plugin first in the `active_plugins` option, so the cron filters exist before other plugins schedule events while they load. Network activated plugins cannot be reordered; `pre_reschedule_event()` handles the WP Cron copies they add.
 - `includes/Core/MigrateActions.php` moves existing WP Cron events to Action Scheduler on activation and moves them back on deactivation.
 - `includes/Helpers/HelperFunctions.php` → `get_protected_hooks()` lists core hooks that must stay in WP Cron.
 - `includes/Core/Settings.php` is the settings page (**Settings > Advanced Scheduler**, option `acswp_settings`): `get_tabs()` lists the tabs and fields, `templates/settings.php` is the markup, `assets/css/admin.css` and `assets/js/admin.js` (no build step) the look and saving. The look is shared with Simple Posts Ticker. and `includes/Core/Admin.php` applies those settings to Action Scheduler filters.
@@ -95,6 +96,7 @@ Same text in `CHANGELOG.md` and `readme.txt`, one line per change, written for s
 | How WP Cron calls are handled (`Connection.php`, `Scheduler.php`) | `docs/how-it-works/overview.md` and `docs/developers/cron-functions.md` |
 | Activation, deactivation, migration, uninstall (`MigrateActions.php`, `Activate.php`, `Deactivate.php`, `uninstall.php`) | `docs/how-it-works/activation-and-deactivation.md`, `docs/how-it-works/multisite.md`, `docs/developers/data-reference.md` |
 | Protected hooks or which events stay in WP Cron | `docs/how-it-works/events-kept-in-wp-cron.md` |
+| Load order (`LoadOrder.php`) | `docs/how-it-works/overview.md` ("Tasks scheduled very early"), `docs/how-it-works/multisite.md` |
 | A hook (added, removed, new parameter) | `docs/developers/hooks.md` and the Filters list in `README.md` |
 | An option, transient or what deactivation/uninstall removes | `docs/developers/data-reference.md` |
 | Notices, links on the Plugins screen, admin bar | `docs/getting-started/installation.md` and `docs/using/scheduled-actions-screen.md` |

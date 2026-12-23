@@ -23,7 +23,9 @@ prefix, so `do_filter( 'protected_hooks', … )` is the filter
 ### `acswp/loaded`
 
 Runs once the plugin has loaded its classes, while plugins load. Not run when
-the WordPress or PHP version is too old.
+the WordPress or PHP version is too old. The plugin loads before the other
+plugins, so add this callback in a must-use plugin. In a normal plugin, use
+`plugins_loaded` and check `function_exists( 'acswp' )`.
 
 ```php
 add_action( 'acswp/loaded', function () {

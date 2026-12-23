@@ -79,6 +79,21 @@ acswp_run_test(
 		acswp_check( '...it moves to Action Scheduler as a recurring action', 1 === count( $left ) && reset( $left )->get_schedule()->is_recurring() );
 		acswp_check( '...and leaves WP Cron', 0 === acswp_in_wp_cron( 'acswp_t_left' ) );
 
+		// An extra WP Cron copy of an event that is already in Action Scheduler,
+		// added by a plugin that loaded before the cron filters.
+		wp_schedule_event( $now + 5000, 'daily', 'acswp_t_copy' );
+		$crons = _get_cron_array();
+		$crons[ $now - 20 ]['acswp_t_copy'][ md5( serialize( [] ) ) ] = [ // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+			'schedule' => 'daily',
+			'args'     => [],
+			'interval' => DAY_IN_SECONDS,
+		];
+		ksort( $crons );
+		_set_cron_array( $crons );
+		acswp_check( 'wp-cron.php gets no error for an extra copy', true === wp_reschedule_event( $now - 20, 'daily', 'acswp_t_copy', [], true ) );
+		acswp_check( '...and removes it', true === wp_unschedule_event( $now - 20, 'acswp_t_copy', [], true ) && 0 === acswp_in_wp_cron( 'acswp_t_copy' ) );
+		acswp_check( '...the action keeps its time', 1 === count( acswp_pending( 'acswp_t_copy' ) ) && ( $now + 5000 ) === wp_next_scheduled( 'acswp_t_copy' ) );
+
 		// A running action is reported, so check-then-schedule makes no duplicate.
 		$seen = null;
 		add_action(

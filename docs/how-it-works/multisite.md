@@ -24,6 +24,14 @@ It also creates Action Scheduler's tables on sites that do not have them yet.
 > existing events keep running in WP Cron. New events still go to Action
 > Scheduler.
 
+> [!NOTE]
+> WordPress always loads network-activated plugins in alphabetical order, so
+> this plugin cannot load first there. A network-activated plugin that
+> schedules a repeating task while it loads, such as Advanced Custom Fields,
+> can still add an extra copy to WP Cron on each page load. WP Cron runs that
+> copy once and removes it. See
+> [Tasks scheduled very early](overview.md#tasks-scheduled-very-early).
+
 ## Network deactivate
 
 1. Go to **Network Admin → Plugins**.

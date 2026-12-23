@@ -27,6 +27,7 @@ final class Loader
 			Base\Actions::class,
 			Base\AdminNotice::class,
 			Base\Localization::class,
+			Base\LoadOrder::class,
 			Core\Connection::class,
 			Core\MigrateActions::class,
 			Core\Admin::class,

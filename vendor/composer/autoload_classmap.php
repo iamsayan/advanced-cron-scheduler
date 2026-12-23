@@ -11,6 +11,7 @@ return array(
     'ACSWP\\Plugin\\Base\\AdminNotice' => $baseDir . '/includes/Base/AdminNotice.php',
     'ACSWP\\Plugin\\Base\\BaseController' => $baseDir . '/includes/Base/BaseController.php',
     'ACSWP\\Plugin\\Base\\Deactivate' => $baseDir . '/includes/Base/Deactivate.php',
+    'ACSWP\\Plugin\\Base\\LoadOrder' => $baseDir . '/includes/Base/LoadOrder.php',
     'ACSWP\\Plugin\\Base\\Localization' => $baseDir . '/includes/Base/Localization.php',
     'ACSWP\\Plugin\\Core\\Admin' => $baseDir . '/includes/Core/Admin.php',
     'ACSWP\\Plugin\\Core\\Connection' => $baseDir . '/includes/Core/Connection.php',

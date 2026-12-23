@@ -30,6 +30,7 @@ class ComposerStaticInit89768520ea85c32bebf6f7d5c391bf98
         'ACSWP\\Plugin\\Base\\AdminNotice' => __DIR__ . '/../..' . '/includes/Base/AdminNotice.php',
         'ACSWP\\Plugin\\Base\\BaseController' => __DIR__ . '/../..' . '/includes/Base/BaseController.php',
         'ACSWP\\Plugin\\Base\\Deactivate' => __DIR__ . '/../..' . '/includes/Base/Deactivate.php',
+        'ACSWP\\Plugin\\Base\\LoadOrder' => __DIR__ . '/../..' . '/includes/Base/LoadOrder.php',
         'ACSWP\\Plugin\\Base\\Localization' => __DIR__ . '/../..' . '/includes/Base/Localization.php',
         'ACSWP\\Plugin\\Core\\Admin' => __DIR__ . '/../..' . '/includes/Core/Admin.php',
         'ACSWP\\Plugin\\Core\\Connection' => __DIR__ . '/../..' . '/includes/Core/Connection.php',

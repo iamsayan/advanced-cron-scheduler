@@ -17,6 +17,10 @@
 | `acswp_plugin_no_thanks_donate_notice` | `'1'` after **Nope, maybe later** on the donation notice. | No |
 | `acswp_plugin_dismissed_time_donate` | Unix time of **Nope, maybe later** on the donation notice. | No |
 
+The plugin also changes the order of WordPress's own `active_plugins` option: it
+moves itself to the top, so it
+[loads before the other plugins](../how-it-works/overview.md#tasks-scheduled-very-early).
+
 ### `acswp_settings` keys
 
 Only keys with a value are saved. A missing key means "use the default".

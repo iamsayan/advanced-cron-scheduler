@@ -46,6 +46,10 @@ Cancels the matching action and schedules the next one with
 `wp_schedule_event()`, using the same time rules as WordPress core. Returns
 `false` when the interval is not positive.
 
+When no action has that time but the same recurring action exists, the event is
+an extra copy in WP Cron. The function returns `true` without scheduling
+anything, so `wp-cron.php` removes the copy and logs no error.
+
 ### `wp_next_scheduled()` / `wp_get_scheduled_event()`
 
 - Without a timestamp: returns the next pending action. If the action is

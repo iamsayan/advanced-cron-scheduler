@@ -21,6 +21,16 @@ check() {
 	fi
 }
 
+# A plugin that sorts before this one and schedules its event while it loads,
+# as ACF does.
+EARLY="aaa-acswp-early"
+EARLY_DIR="$(wp plugin path)/$EARLY"
+cleanup() {
+	command wp --path="$WP_PATH" plugin deactivate "$EARLY" --quiet 2>/dev/null || true
+	rm -f "$EARLY_DIR/$EARLY.php"
+	rmdir "$EARLY_DIR" 2>/dev/null || true
+}
+
 echo "== Activation and deactivation with WP-CLI"
 wp plugin deactivate "$PLUGIN" --quiet 2>/dev/null || true
 wp eval 'wp_schedule_event( time() + 3600, "hourly", "acswp_ci_event", array( "ci" ) );'
@@ -37,6 +47,26 @@ check '...and removes action_scheduler_run_queue' 'exit( wp_next_scheduled( "act
 
 wp plugin activate "$PLUGIN" --quiet
 wp eval 'wp_clear_scheduled_hook( "acswp_ci_event", array( "ci" ) );'
+echo
+
+echo "== A plugin that schedules its event while it loads"
+trap cleanup EXIT
+mkdir -p "$EARLY_DIR"
+cat > "$EARLY_DIR/$EARLY.php" <<'PHP'
+<?php
+// Plugin Name: ACSWP test: early event
+if ( ! wp_next_scheduled( 'acswp_ci_early' ) ) {
+	wp_schedule_event( time(), 'daily', 'acswp_ci_early' );
+}
+PHP
+wp plugin activate "$EARLY" --quiet
+check 'this plugin stays first after another one is activated' 'exit( ACSWP_BASENAME === get_option( "active_plugins" )[0] ? 0 : 1 );'
+wp eval '1;'
+wp eval '1;'
+check 'the event is in Action Scheduler once' 'exit( 1 === count( as_get_scheduled_actions( array( "hook" => "acswp_ci_early", "group" => "mwpcac", "status" => "pending" ), "ids" ) ) ? 0 : 1 );'
+check '...and not in WP Cron' 'foreach ( _get_cron_array() as $h ) { if ( isset( $h["acswp_ci_early"] ) ) { exit( 1 ); } } exit( 0 );'
+wp plugin deactivate "$EARLY" --quiet
+wp eval 'wp_unschedule_hook( "acswp_ci_early" );'
 echo
 
 for test in "$TESTS_DIR"/*-test.php; do

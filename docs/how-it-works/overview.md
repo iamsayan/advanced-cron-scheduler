@@ -53,6 +53,16 @@ Action Scheduler is ready when WordPress fires `init`. Some plugins schedule
 tasks earlier. The plugin remembers those calls and replays them, in order,
 as soon as Action Scheduler is ready.
 
+Some plugins, such as Advanced Custom Fields, schedule a task while WordPress
+is still loading them. To catch those calls too, this plugin keeps itself at
+the top of WordPress's list of active plugins, so it loads before the others.
+After an update from an older version, the order changes the next time someone
+opens the admin area.
+
+If a plugin still loads earlier, it can add a second copy of a repeating task
+to WP Cron. WP Cron runs that copy once and removes it; the task in Action
+Scheduler keeps its schedule.
+
 ## When a repeating task runs next
 
 After a repeating action runs, Action Scheduler plans the next run one
