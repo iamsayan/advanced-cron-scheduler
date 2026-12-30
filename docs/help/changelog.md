@@ -6,7 +6,7 @@
 
 ## 1.1.6
 
-Release date: 23rd December, 2026
+Release date: 30th December, 2026
 
 ### Bug fixes
 

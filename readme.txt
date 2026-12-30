@@ -126,7 +126,7 @@ Yes, our plugins work independently of themes you are using. As long as your web
 If you like Advanced Cron Scheduler, please take a moment to [give a 5-star rating](https://wordpress.org/support/plugin/migrate-wp-cron-to-action-scheduler/reviews/#new-post). It helps to keep development and support going strong. Thank you!
 
 = 1.1.6 =
-Release Date: 23rd December, 2026
+Release Date: 30th December, 2026
 
 * Fixed: Repeating events of plugins that schedule them while they load, such as Advanced Custom Fields 6.3+, were added to WP Cron again on every page load, with a "Cron reschedule event error" in the log. This plugin now loads before the other plugins, and extra copies in WP Cron are removed. On multisite, where network activated plugins can still load earlier, such an event now stays in WP Cron instead of running again and again.
 * Fixed: The link in the notice after activation opened the Scheduled Actions screen under Tools. It now opens the plugin settings, with a second link to your scheduled tasks.
