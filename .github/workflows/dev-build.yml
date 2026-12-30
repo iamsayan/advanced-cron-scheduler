@@ -54,16 +54,20 @@ jobs:
     - name: Build the zip
       id: zip
       run: |
-        # The next version, marked as a development build: WordPress then sees
-        # it as newer than the current release (so it does not offer that
-        # release as an update) and older than the next one (which replaces it).
-        # The version on main is the next one until it is released.
-        next=$(sed -nE 's/^ \* Version: *([^ ]+).*/\1/p' migrate-wp-cron-to-action-scheduler.php)
-        if [ -n "$(git ls-remote --tags origin "refs/tags/v$next")" ]; then
-          next=$(echo "$next" | awk -F. -v OFS=. '{ $NF = $NF + 1; print }')
-        fi
+        # Always the version in the plugin file, never the next one: which number
+        # comes next (1.1.7, 1.2.0, 2.0.0) is decided at release time.
+        # - Not released yet: 1.1.6-dev.<commit>, older than 1.1.6, so the
+        #   release replaces it.
+        # - Released: 1.1.6.1-dev.<commit>, newer than 1.1.6, so WordPress does
+        #   not offer 1.1.6 over it, and older than any later release.
+        current=$(sed -nE 's/^ \* Version: *([^ ]+).*/\1/p' migrate-wp-cron-to-action-scheduler.php)
         short=$(git rev-parse --short HEAD)
-        version="${next}-dev.${short}"
+        released=$(git ls-remote --tags origin "refs/tags/v$current")
+        if [ -n "$released" ]; then
+          version="${current}.1-dev.${short}"
+        else
+          version="${current}-dev.${short}"
+        fi
         bash .github/scripts/build-zip.sh "$version"
         echo "version=$version" >> "$GITHUB_OUTPUT"
         echo "short=$short" >> "$GITHUB_OUTPUT"
